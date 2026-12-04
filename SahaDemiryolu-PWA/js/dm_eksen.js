@@ -299,6 +299,52 @@
     return { eksenler, noktalar, uyari, yuzey: hepsi(kok, 'Surface').length };
   }
 
+  /* ---------------- PARABOL (GEÇİŞ EĞRİSİ) NOKTALARI: PO / PF ----------------
+     Km artış yönünde, her geçiş eğrisinin girişi ve çıkışı işaretlenir. PO = parabolün sıfır eğrilikli (küçük eğrilikli) ucu,
+     PF = büyük eğrilikli ucu; yani eğrilik ARTIYORSA giriş PO, çıkış PF; AZALIYORSA giriş PF, çıkış PO.
+       aliymandan kurba          : PO … PF
+       yay sonrası aliymana      : PF … PO
+       sepet kulpu (kurp→kurp)   : arada kalan parabolün İKİ ucuna da PO-PF yazılır
+       S kurbu (peş peşe)        : PF, PO-PO, PF   (aynı noktadaki iki etiket "-" ile birleşir) */
+  function gecisNoktalari(def) {
+    if (def._gecis) return def._gecis;
+    const ham = [], araliklar = [];
+    def.el.forEach((e, no) => {
+      if (e.t !== 'S') return;
+      const a0 = Math.abs(e.k0), a1 = Math.abs(e.k1), azalan = a1 < a0 - 1e-9;
+      const sepet = a0 > 1e-12 && a1 > 1e-12;               // iki ucu da kurp: arada kalan parabol (sepet kulpu)
+      const giris = sepet ? 'PO-PF' : azalan ? 'PF' : 'PO', cikis = sepet ? 'PO-PF' : azalan ? 'PO' : 'PF';
+      ham.push({ s: e.s0, et: giris }); ham.push({ s: e.s0 + e.L, et: cikis });
+      araliklar.push({ no, s0: e.s0, s1: e.s0 + e.L, giris, cikis, azalan, sepet });
+    });
+    ham.sort((a, b) => a.s - b.s);                       // kararlı sıralama: aynı noktada önce çıkış, sonra giriş
+    const nk = [];
+    for (const h of ham) {
+      const son = nk[nk.length - 1];
+      if (son && Math.abs(h.s - son.s) < 0.05) { son.etiket += '-' + h.et; son.birlesik = true; }
+      else nk.push({ s: h.s, etiket: h.et });
+    }
+    for (const n of nk) { n.ic = def.bas + n.s; n.km = kmDegeri(def, n.ic); }
+    for (const a of araliklar) {
+      a.girisNokta = nk.find(n => Math.abs(n.s - a.s0) < 0.05);
+      a.cikisNokta = nk.find(n => Math.abs(n.s - a.s1) < 0.05);
+    }
+    return (def._gecis = { noktalar: nk, araliklar });
+  }
+
+  /** s (hat boyunca mesafe) için: bir önceki / bir sonraki PO-PF noktası ve parabolün içinde olup olmadığı */
+  function gecisDurum(def, s) {
+    const { noktalar, araliklar } = gecisNoktalari(def);
+    let onceki = null, sonraki = null;
+    for (const n of noktalar) { if (n.s <= s + 1e-6) onceki = n; else { sonraki = n; break; } }
+    const a = araliklar.find(x => s >= x.s0 - 1e-6 && s < x.s1 - 1e-6) || araliklar.find(x => s >= x.s0 - 1e-6 && s <= x.s1 + 1e-6) || null;
+    return {
+      onceki: onceki && { etiket: onceki.etiket, km: onceki.km, mesafe: s - onceki.s },
+      sonraki: sonraki && { etiket: sonraki.etiket, km: sonraki.km, mesafe: sonraki.s - s },
+      icinde: a && { sepet: a.sepet, girisEt: a.giris, cikisEt: a.cikis, giris: a.girisNokta, cikis: a.cikisNokta, kalan: a.s1 - s, gecen: s - a.s0 }
+    };
+  }
+
   /* ---------------- çizim üstü km işaretleri ---------------- */
   function kmYaz(v) {
     if (!Number.isFinite(v)) return '—';
@@ -326,8 +372,18 @@
         ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(t, x, y); ctx.restore(); ctx.fillText(t, x, y);
       }
     });
+    // PO / PF işaretleri: eksenin SOLUNA, km etiketlerinin tersi yöne yazılır
+    for (const p of gecisNoktalari(def).noktalar) {
+      const q = nokta(def, p.s);
+      if (q.x < g.minX - pay || q.x > g.maxX + pay || q.y < g.minY - pay || q.y > g.maxY + pay) continue;
+      const e = vp.worldToScreen(q.x, q.y), nx = Math.sin(q.a), ny = Math.cos(q.a);
+      ctx.save(); ctx.fillStyle = '#ffd400'; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 4.5, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+      const t = p.etiket + ' ' + kmYaz(p.km), w = ctx.measureText(t).width, x = e.x - nx * 10 - (nx > 0.3 ? w : 0), y = e.y - ny * 12;
+      ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#ffd400'; ctx.fillText(t, x, y); ctx.restore();
+    }
     ctx.restore();
   }
 
-  root.DMEksen = { landxml, istasyon, nokta, elemanNokta, elemanIzdusum, ornekle, kot, kmDegeri, koseler, toplamBoy, kmYaz, ciz };
+  root.DMEksen = { landxml, istasyon, nokta, elemanNokta, elemanIzdusum, ornekle, kot, kmDegeri, koseler, toplamBoy, kmYaz, ciz, gecisNoktalari, gecisDurum };
 })(typeof window === 'undefined' ? globalThis : window);

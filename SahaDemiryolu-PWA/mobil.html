@@ -210,6 +210,15 @@
   #d-konumagit.takipte { background:var(--vurgu); color:var(--vurgu-yazi); border-color:var(--vurgu); }
   #son-liste { display:grid; gap:6px; margin-top:6px; }
   .son-baslik { font-size:13px; opacity:.8; }
+  #guz-liste { display:grid; gap:6px; margin-top:6px; }
+  .guz-satir { display:grid; grid-template-columns:44px 1fr 44px; gap:6px; }
+  .guz-satir .son-ac, .guz-satir .son-sil, .guz-satir .guz-goz { border-radius:10px; border:1px solid var(--cizgi); background:var(--panel); color:var(--yazi); }
+  .guz-satir .son-ac { text-align:left; padding:8px 12px; min-height:52px; display:grid; gap:2px; font:inherit; }
+  .guz-satir .son-ac b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  .guz-satir .son-ac small { opacity:.7; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .guz-satir .guz-goz { font-size:20px; }
+  .guz-satir .guz-goz.kapali { opacity:.55; }
+  .guz-satir .son-sil { font-size:16px; }
   .son-satir { display:grid; grid-template-columns:1fr 44px; gap:6px; }
   .son-satir .son-ac { text-align:left; padding:8px 12px; min-height:52px; border-radius:10px; border:1px solid var(--cizgi); background:var(--panel); color:var(--yazi); display:grid; gap:2px; font:inherit; }
   .son-satir .son-ac b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
@@ -223,6 +232,11 @@
   #hat-km { font-size:22px; font-weight:700; }
   #hat-sapma { font-size:15px; font-weight:600; }
   #hat-z { font-size:12px; color:var(--soluk); }
+  #hat-gecis { font-size:14px; font-weight:700; color:#d99a00; white-space:pre-line; }
+    :root[data-tema="acik"] #hat-gecis { color:#9a6a00; }
+  #hat-gecis-kutu summary { padding:8px 0; font-weight:600; }
+  #hat-gecis-liste { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  #hat-gecis-liste .dugme { height:40px; font-size:13px; }
   #hat-kazi { font-size:17px; font-weight:700; }
   #hat-ozet[data-durum="tamam"] { border-color:var(--tamam); } #hat-ozet[data-durum="tamam"] #hat-kazi { color:var(--tamam); }
   #hat-ozet[data-durum="kaz"] #hat-kazi { color:#d18616; } #hat-ozet[data-durum="fazla"] #hat-kazi { color:#e5534b; }
@@ -312,7 +326,7 @@
     <!-- Koordinat sistemi önerisi (çizimden / koordinatlardan) -->
     <div id="crs-oneri" hidden role="alert"><div id="crs-oneri-metin"></div><div class="iki"><button class="dugme etkin" id="crs-oneri-uygula">Uygula</button><button class="dugme" id="crs-oneri-sec">Başka seç</button></div></div>
     <!-- Hat aplikasyonu göstergesi -->
-    <div id="hat-ozet" hidden><div class="hat-ust"><span id="hat-ok" aria-hidden="true">•</span><div><div id="hat-km">Km —</div><div id="hat-sapma"></div></div></div><div id="hat-z"></div><div id="hat-kazi" role="status"></div><div class="iki"><button class="dugme" id="hat-nokta">Noktayı al (km)</button><button class="dugme" id="hat-kapat-hizli">Kapat</button></div></div>
+    <div id="hat-ozet" hidden><div class="hat-ust"><span id="hat-ok" aria-hidden="true">•</span><div><div id="hat-km">Km —</div><div id="hat-sapma"></div></div></div><div id="hat-gecis" hidden></div><div id="hat-z"></div><div id="hat-kazi" role="status"></div><div class="iki"><button class="dugme" id="hat-nokta">Noktayı al (km)</button><button class="dugme" id="hat-kapat-hizli">Kapat</button></div></div>
     <div id="hat-secim" class="secim-kutu" hidden><div id="hat-secim-mesaj" role="status"></div><button class="dugme" id="hat-secim-iptal">Seçimden vazgeç</button></div>
     <div id="env-secim" class="secim-kutu" hidden><div role="status">Envanter kartı için haritada bir objeye dokunun.</div><button class="dugme" id="env-secim-iptal">Vazgeç</button></div>
     <div id="iz-rozet" hidden role="button" tabindex="0"></div>
@@ -453,6 +467,7 @@
   <header><b>Proje</b><button class="kapat" data-kapat="s-proje" aria-label="Kapat">✕</button></header>
   <div class="govde form">
     <div id="son-bolum" hidden><b class="son-baslik">Son projeler</b><div id="son-liste"></div></div>
+    <div id="guz-bolum" hidden><b class="son-baslik">Son güzergahlar <small>(👁 ile aç / kapat)</small></b><div id="guz-liste"></div></div>
     <p>NCZ, DWG, DXF, NCN, KML veya HCAD projesi açın. Açtığınız projeler yukarıdaki listeye eklenir, bir daha aramanız gerekmez.</p>
     <button class="dugme" id="proje-ac">Proje aç…</button>
     <button class="dugme" id="guzergah-ekle">Güzergah ekle (LandXML / KTB)</button>
@@ -546,6 +561,7 @@
   <div id="hat-kaynak" class="mini-not"></div>
   <button class="dugme etkin" id="hat-baslat">Km ve ofseti göster</button>
   <button class="dugme" id="hat-durdur">Km göstergesini kapat</button>
+  <details id="hat-gecis-kutu" hidden><summary>Parabol noktaları (PO / PF)</summary><div id="hat-gecis-liste"></div></details>
   <button class="dugme" id="hat-kaldir" hidden>Bu güzergahı telefondan kaldır</button>
   <div id="hat-bilgi" role="status" style="white-space:pre-line">Listeden ya da ekrandan bir hat seçin.</div>
   <p class="mini-not">Km ve ofset güncel telefon konumundan hesaplanır; sağ / sol, km’nin arttığı yöne bakışa göredir. LandXML güzergahta km, istasyon eşitlikleri ve geçiş eğrileri hesaba katılır. DXF / NCZ çizgisi seçerseniz km başlangıcını kendiniz verin.</p>

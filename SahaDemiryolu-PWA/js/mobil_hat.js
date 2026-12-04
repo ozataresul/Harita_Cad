@@ -134,7 +134,7 @@
       aktif = { f: o.f, l: o.l, p, profil: pr, eksen };
       $('hat-km0').disabled = !!eksen; $('hat-ters').disabled = !!eksen; $('hat-kaldir').hidden = !eksen;
       $('hat-kaynak').textContent = eksen ? 'LandXML güzergah · ' + (eksen.profil ? 'kırmızı kot: ' + (eksen.profil.ad || 'boykesit') : 'boykesit yok') + (eksen.esitlik.length ? ' · ' + eksen.esitlik.length + ' istasyon eşitliği' : '') : pr ? 'Tasarım kotu: ' + pr.kaynak + (pr.tur === 'icmesuyu' && !pr.tabanVar ? ' (hendek tabanı yok — masaüstünde hattı yeniden tasarlayın)' : '') : 'Bu hatta tasarım kotu yok; yalnız km ve sapma gösterilir.';
-      guncelle(); M.ciz(); return true;
+      gecisListesi(); guncelle(); M.ciz(); return true;
     }
     function ayarlar() {
       const km0 = parseFloat(String($('hat-km0').value).replace(',', '.')), tol = parseFloat(String($('hat-tol').value).replace(',', '.'));
@@ -146,7 +146,7 @@
       if (aktif.eksen) {
         const e = root.DMEksen.istasyon(aktif.eksen, M.gps); if (!e) return null;
         let z = null; try { z = M.fieldHeight().z; } catch (_) { z = null; }
-        return { s: e.s, km: e.km, sapma: e.sapma, uzaklik: e.uzaklik, disarida: e.disarida, ayak: e.ayak, z, kot: e.kot, tur: e.tur };
+        return { s: e.s, km: e.km, sapma: e.sapma, uzaklik: e.uzaklik, disarida: e.disarida, ayak: e.ayak, z, kot: e.kot, tur: e.tur, gecis: root.DMEksen.gecisDurum(aktif.eksen, e.s) };
       }
       const st = istasyon(aktif.p, M.gps); if (!st) return null;
       const a = ayarlar(), s = a.ters ? st.toplam - st.s : st.s, sapma = a.ters ? -st.sapma : st.sapma;
@@ -161,11 +161,38 @@
       }
       return r;
     }
+    const m1 = (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(v >= 100 || v <= -100 ? 0 : 1) + ' m';
+    /** "Önceki / Sonraki PO-PF" ve parabol içindeysen kalan uzunluk */
+    function gecisSatirlari(g, disarida) {
+      const s = [], et = (n) => n.etiket + ' ' + km(n.km);
+      if (g.icinde && !disarida) s.push(g.icinde.sepet ? 'Sepet kulpu parabolü içinde · çıkışa ' + m1(g.icinde.kalan) + ' kaldı'
+        : 'Parabol içinde: ' + g.icinde.girisEt + ' → ' + g.icinde.cikisEt + ' · ' + g.icinde.cikisEt + "'ye " + m1(g.icinde.kalan) + ' kaldı');
+      if (g.onceki) s.push('Önceki ' + et(g.onceki) + ' · ' + m1(-g.onceki.mesafe));
+      if (g.sonraki) s.push('Sonraki ' + et(g.sonraki) + ' · +' + m1(g.sonraki.mesafe));
+      return s;
+    }
+    /** Güzergahın tüm PO/PF noktaları: listeden dokununca haritada o noktaya gidilir */
+    function gecisListesi() {
+      const kutu = $('hat-gecis-kutu'), liste = $('hat-gecis-liste');
+      liste.replaceChildren();
+      const nk = aktif && aktif.eksen ? root.DMEksen.gecisNoktalari(aktif.eksen).noktalar : [];
+      kutu.hidden = !nk.length;
+      nk.forEach((n, i) => {
+        const b = document.createElement('button'); b.className = 'dugme gecis-nokta'; b.dataset.i = String(i);
+        b.textContent = n.etiket + '  ·  Km ' + km(n.km); liste.appendChild(b);
+      });
+    }
+    function git(i) {
+      const n = aktif && aktif.eksen && root.DMEksen.gecisNoktalari(aktif.eksen).noktalar[i]; if (!n) return;
+      const q = root.DMEksen.nokta(aktif.eksen, n.s); if (ui.takipKapat) ui.takipKapat();
+      M.viewport.centerX = q.x; M.viewport.centerY = q.y; if (M.viewport.zoom < 1.5) M.viewport.zoom = 1.5;
+      ui.panel('s-aplikasyon', false); M.ciz(); ui.message(n.etiket + ' · Km ' + km(n.km));
+    }
     function guncelle() {
       const kutu = $('hat-ozet');
       kutu.hidden = !aktif || !M.hatAcik;
       if (!aktif) { $('hat-bilgi').textContent = 'Listeden ya da ekrandan bir hat seçin.'; return; }
-      if (!M.project.layers.some(l => l.features.includes(aktif.f))) { aktif = null; kutu.hidden = true; return; }
+      if (!M.project.layers.some(l => l.features.includes(aktif.f)) || (aktif.l && aktif.l.visible === false)) { aktif = null; kutu.hidden = true; return; }
       const r = olcum(), ok = $('hat-ok');
       if (!r) {
         $('hat-km').textContent = 'Km —'; $('hat-sapma').textContent = M.crs ? 'Güncel konum bekleniyor' : 'Önce koordinat sistemi seçin';
@@ -186,10 +213,12 @@
       if (Number.isFinite(r.taban)) satir.push((aktif.profil.tur === 'atiksu' ? 'Boru akış (taban) ' : 'Hendek tabanı ') + r.taban.toFixed(3));
       if (Number.isFinite(r.derinlik)) satir.push('Tasarım derinliği ' + r.derinlik.toFixed(2) + ' m');
       if (Number.isFinite(r.cizgi)) satir.push('Hat kotu ' + r.cizgi.toFixed(3) + (Number.isFinite(r.z) ? ' · ΔZ ' + (r.z - r.cizgi).toFixed(3) : ''));
+      const gs = r.gecis ? gecisSatirlari(r.gecis, r.disarida) : [];
+      $('hat-gecis').textContent = gs.join('\n'); $('hat-gecis').hidden = !gs.length;
       $('hat-z').textContent = satir.join(' · ');
       $('hat-kazi').textContent = r.kazi ? r.kazi.metin : (Number.isFinite(r.taban) && !Number.isFinite(r.z) ? 'Ölçülen Z yok — Saha noktası panelinden Z kaynağını seçin' : '');
       kutu.dataset.durum = r.kazi ? r.kazi.durum : 'yol';
-      $('hat-bilgi').textContent = $('hat-km').textContent + '\n' + $('hat-sapma').textContent + '\n' + satir.join('\n') + (r.kazi ? '\n' + r.kazi.metin : '');
+      $('hat-bilgi').textContent = $('hat-km').textContent + '\n' + $('hat-sapma').textContent + (gs.length ? '\n' + gs.join('\n') : '') + '\n' + satir.join('\n') + (r.kazi ? '\n' + r.kazi.metin : '');
     }
     function ciz() {
       if (!aktif || !M.hatAcik) return;
@@ -230,7 +259,7 @@
       sec(o); M.hatAcik = true; otomatik(); guncelle(); M.ciz();
     }
     function ac() { elleKapali = false; M.hatAcik = true; const b = $('crs-oneri'); if (b && !b.dataset.crs) b.hidden = true; if (M.tracker && M.tracker.id == null) ui.startGPS(); guncelle(); M.ciz(); }
-    function kapat() { M.hatAcik = false; aktif = null; elleKapali = true; guncelle(); M.ciz(); }
+    function kapat() { M.hatAcik = false; aktif = null; elleKapali = true; gecisListesi(); guncelle(); M.ciz(); }
     function pick(yer) {
       if (M.kip !== 'hat') return;
       let en = null, enUz = 26;
@@ -247,12 +276,13 @@
       $('apl-mod-nokta').setAttribute('aria-pressed', String(m === 'nokta')); $('apl-mod-hat').setAttribute('aria-pressed', String(m === 'hat'));
       if (m === 'hat') listele();
     }
+    $('hat-gecis-liste').addEventListener('click', e => { const b = e.target.closest('.gecis-nokta'); if (b) git(+b.dataset.i); });
     $('hat-sec').onchange = () => { $('hat-oto').checked = false; sec(adaylar[Number($('hat-sec').value)]); };
     $('hat-oto').onchange = () => { if ($('hat-oto').checked) { elleKapali = false; aktif = null; otomatik(); listele(); } };
     $('hat-kaldir').onclick = () => {
       if (!aktif || !aktif.eksen || !root.confirm(aktif.eksen.ad + ' güzergahı kaldırılsın mı?')) return;
       const l = M.project.layers.find(x => x.features.includes(aktif.f)); if (!l) return;
-      l.features.splice(l.features.indexOf(aktif.f), 1); aktif = null; M.eksenSakla(); M.katmanlariTazele(); M.kaydetOtomatik(); listele(); guncelle(); M.ciz(); ui.message('Güzergah kaldırıldı');
+      l.features.splice(l.features.indexOf(aktif.f), 1); aktif = null; gecisListesi(); M.eksenSakla(); M.katmanlariTazele(); M.kaydetOtomatik(); listele(); guncelle(); M.ciz(); ui.message('Güzergah kaldırıldı');
     };
     $('hat-ekrandan').onclick = () => {
       if (!M.crs) { ui.panel('s-gps', true); ui.message('Önce çizimin koordinat sistemini seçin'); return; }
