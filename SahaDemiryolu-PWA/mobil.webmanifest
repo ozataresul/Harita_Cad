@@ -1,7 +1,7 @@
 {
   "id": "./mobil.html",
-  "name": "Saha Demiryolu",
-  "short_name": "Saha DY",
+  "name": "DYCAD",
+  "short_name": "DYCAD",
   "lang": "tr",
   "start_url": "./mobil.html",
   "scope": "./",

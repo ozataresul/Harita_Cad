@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Saha Demiryolu</title>
+<title>DYCAD</title>
 <script src="js/mobil_boot.js"></script>
 <script src="js/mobil_tema.js"></script>
 <!-- Dağıtım biçimi: MOBIL_PAKETLE.bat her şeyi HaritaCAD-Saha.html içine gömer;
@@ -128,7 +128,8 @@
   #apl-secim, #cbs-secim { position:absolute; left:8px; right:64px; bottom:66px; padding:8px; background:var(--yuzer); border:1px solid var(--vurgu); border-radius:8px; }
   #apl-secim button, #cbs-secim button { margin-top:6px; }
   .olcum-kart { background:var(--kart); border:1px solid var(--kart-cizgi); border-radius:12px; padding:14px; white-space:pre-line; font:500 15px/1.7 ui-monospace,Consolas,monospace; }
-  #konum-ust { white-space:normal; line-height:1.6; cursor:pointer; }
+  #konum-ust { white-space:pre-line; cursor:pointer; display:flex; flex-direction:column; justify-content:center; }
+  .menu-oge.kayit { border-left:4px solid #e5534b; }
   #kayit-sonuc { white-space:pre-line; color:var(--tamam); }
   #nokta-gps { min-height:58px; font-size:17px; font-weight:700; }
   .mini-not { font-size:12px; color:var(--soluk); }
@@ -144,7 +145,7 @@
   :root[data-tema="acik"] .kat .renk { border-color:#0003; }
 
   /* ---- 1.3.0: telefon için tek satır alt menü, menü sayfası, harita üstü göstergeler ---- */
-  #alt-menu { flex:0 0 auto; display:grid; grid-template-columns:repeat(5,1fr); background:var(--panel); border-top:1px solid var(--cizgi); }
+  #alt-menu { flex:0 0 auto; display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel); border-top:1px solid var(--cizgi); }
   #alt-menu .sekme { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px; padding:6px 2px 4px;
     background:none; border:0; color:var(--soluk); font:600 11px/1.1 inherit; position:relative; }
   #alt-menu .sekme svg { width:24px; height:24px; }
@@ -153,7 +154,8 @@
   #alt-menu .sekme.kayit { color:#e5534b; }
   #alt-menu .sekme.kayit::after { content:''; position:absolute; top:8px; right:28%; width:8px; height:8px; border-radius:4px; background:#e5534b; }
   #alt { min-height:26px; padding-top:3px; padding-bottom:calc(3px + var(--alt)); font-size:11px; }
-  .sayfa { bottom:calc(56px + 26px + var(--alt)); max-height:calc(100% - 56px - 26px - 130px); padding-bottom:0; }
+  :root { --kh:44px; }
+  .sayfa { bottom:calc(56px + 26px + var(--kh) + var(--alt)); max-height:calc(100% - 56px - 26px - var(--kh) - 130px); padding-bottom:0; }
   .menu-liste { display:grid; gap:0; padding:0; }
   .menu-oge { display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:13px 16px; background:none; color:var(--yazi);
     border:0; border-bottom:1px solid var(--cizgi); font:inherit; min-height:56px; }
@@ -226,21 +228,24 @@
   .son-satir .son-sil { border-radius:10px; border:1px solid var(--cizgi); background:var(--panel); color:var(--yazi); font-size:16px; }
   #crs-oneri { position:absolute; left:8px; right:8px; top:8px; z-index:5; padding:10px; border-radius:10px; background:var(--yuzer); border:1px solid var(--vurgu); display:grid; gap:8px; font-size:13px; }
   .secim-kutu, #hat-secim, #env-secim { position:absolute; left:8px; right:64px; bottom:66px; padding:8px; background:var(--yuzer); border:1px solid var(--vurgu); border-radius:8px; display:grid; gap:6px; }
-  #hat-ozet { position:absolute; top:8px; left:8px; right:64px; max-width:380px; padding:10px; border-radius:10px; background:var(--yuzer); border:1px solid #ff9f1a; display:grid; gap:4px; }
-  #hat-ozet .hat-ust { display:flex; gap:12px; align-items:center; }
-  #hat-ok { font-size:40px; line-height:1; width:48px; text-align:center; color:#ff9f1a; }
-  #hat-km { font-size:22px; font-weight:700; }
-  #hat-sapma { font-size:15px; font-weight:600; }
-  #hat-z { font-size:12px; color:var(--soluk); }
-  #hat-gecis { font-size:14px; font-weight:700; color:#d99a00; white-space:pre-line; }
+  #hat-ozet { position:absolute; top:0; left:0; right:0; max-width:none; padding:5px 8px 6px; border-radius:0 0 12px 12px; border-width:0 0 2px 0; background:var(--yuzer); border:1px solid #ff9f1a; display:grid; gap:2px; box-shadow:0 2px 10px #0006; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  #hat-ozet .hat-ust { display:flex; gap:6px; align-items:center; }
+  #hat-ok { font-size:20px; line-height:1; width:22px; text-align:center; color:#ff9f1a; flex:none; }
+  .hat-metin { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; column-gap:10px; }
+  .hat-dugmeler { display:flex; gap:4px; flex:none; }
+  #hat-ozet .hat-dugmeler .dugme { height:30px; min-height:0; width:auto; padding:0 9px; font-size:12px; border-radius:8px; }
+  #hat-km { font-size:18px; font-weight:700; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hat-sapma { font-size:12.5px; font-weight:600; line-height:1.2; }
+  #hat-z { font-size:11px; color:var(--soluk); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hat-gecis { font-size:12px; font-weight:700; line-height:1.3; color:#d99a00; white-space:pre-line; columns:2; column-gap:14px; }
+  #hat-gecis[data-tek] { columns:1; }
     :root[data-tema="acik"] #hat-gecis { color:#9a6a00; }
   #hat-gecis-kutu summary { padding:8px 0; font-weight:600; }
   #hat-gecis-liste { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   #hat-gecis-liste .dugme { height:40px; font-size:13px; }
-  #hat-kazi { font-size:17px; font-weight:700; }
+  #hat-kazi { font-size:13px; font-weight:700; }
   #hat-ozet[data-durum="tamam"] { border-color:var(--tamam); } #hat-ozet[data-durum="tamam"] #hat-kazi { color:var(--tamam); }
   #hat-ozet[data-durum="kaz"] #hat-kazi { color:#d18616; } #hat-ozet[data-durum="fazla"] #hat-kazi { color:#e5534b; }
-  #hat-ozet .dugme { height:36px; }
   #iz-rozet { position:absolute; left:10px; top:10px; padding:6px 10px; border-radius:8px; background:var(--yuzer); border:1px solid #ff7a00; color:var(--yazi); font-size:13px; font-weight:600; }
   .env-liste { display:grid; gap:6px; }
   .env-satir { display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:10px; border-radius:8px; border:1px solid var(--cizgi); background:var(--dugme-zemin); color:var(--yazi); font:inherit; }
@@ -254,7 +259,7 @@
   .env-fotolar .env-sil { position:absolute; top:3px; right:3px; }
   .env-bakim { margin:0; padding-left:18px; display:grid; gap:4px; font-size:13px; }
   .env-bakim .env-sil { width:24px; height:24px; background:var(--dugme-zemin); color:var(--yazi); margin-left:6px; }
-  @media(min-width:760px){ .sayfa{ bottom:calc(56px + 26px + 12px + var(--alt)); max-height:calc(100% - 56px - 26px - 40px); } #alt-menu{ grid-template-columns:repeat(5,minmax(0,120px)); justify-content:center; } }
+  @media(min-width:760px){ .sayfa{ bottom:calc(56px + 26px + var(--kh) + 12px + var(--alt)); max-height:calc(100% - 56px - 26px - var(--kh) - 40px); } #alt-menu{ grid-template-columns:repeat(4,minmax(0,120px)); justify-content:center; } }
   .olcum-footer #kayit-sonuc { font-size:12px; margin-bottom:6px; }
 
   /* ---- ölçme / çizim araçları ---- */
@@ -271,7 +276,7 @@
   #dm-yaricap { display:flex; gap:6px; } #dm-yaricap input { min-height:38px; padding:6px 8px; }
   .dm-dugmeler { display:flex; flex-wrap:wrap; gap:5px; } .dm-dugmeler .dugme { height:36px; min-width:38px; flex:1 1 auto; padding:0 6px; }
   .dm-acik #hat-ozet, .dm-acik #olcek, .dm-acik #altlik-kaynak, .dm-acik #apl-ozet, .dm-acik #crs-oneri { display:none !important; }
-  #konum-ust { min-height:52px; white-space:pre-line; font-variant-numeric:tabular-nums; overflow:hidden; }
+  #konum-ust { height:var(--kh); box-sizing:border-box; padding:4px 10px; line-height:1.35; border-top:1px solid var(--cizgi); border-bottom:0; white-space:pre-line; font-variant-numeric:tabular-nums; overflow:hidden; }
   @media(max-width:420px){ #ust .dugme { min-width:39px; padding:0 7px; } #ust .ad { font-size:13.5px; } }
   #konum-ust.takipte { background:var(--vurgu); color:var(--vurgu-yazi) !important; font-weight:600; }
   #altlik-kaynak { bottom:38px; }
@@ -281,31 +286,22 @@
 <div id="uygulama">
   <div id="baslat-hata" hidden role="alert"></div>
   <div id="ust">
-    <div class="ad" id="baslik">Saha Demiryolu<small id="altbaslik">dosya açılmadı</small></div>
-    <button class="dugme" id="d-ac" title="Çizim aç">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-    </button>
+    <div class="ad" id="baslik">DYCAD<small id="altbaslik">dosya açılmadı</small></div>
+    <button class="dugme" id="d-ac" title="Proje aç" aria-label="Proje aç"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
     <button class="dugme" id="d-kat" title="Katmanlar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
-    </button>
-    <button class="dugme" id="d-olc" title="Ölçme araçları" aria-label="Ölçme araçları">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15L15 3l6 6L9 21z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/></svg>
-    </button>
-    <button class="dugme" id="d-ciz" title="Çizim araçları" aria-label="Çizim araçları">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg>
     </button>
     <button class="dugme" id="d-gps" title="Konumum">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
     </button>
   </div>
 
-  <div id="konum-ust" role="button" tabindex="0" aria-label="Konumu haritada takip et">Konum kapalı · Doğruluk: —</div>
   <div id="tuval-kap">
     <canvas id="tuval"></canvas>
     <div id="bos">
       <b>Çizim ya da güzergah açın</b>
       <div>LandXML · NCZ · DXF · DWG · NCN · KML dosyanızı telefondan seçin.<br>Parmakla kaydırın, iki parmakla yakınlaştırın.</div>
-      <button class="dugme etkin" id="d-ac2" style="height:44px;padding:0 18px">Dosya Aç</button>
+      <button class="dugme etkin" id="d-ac2" style="height:44px;padding:0 18px">Proje aç</button>
     </div>
     <div id="olcek">1:—</div>
     <!-- Ölçme / çizim araçları (js/dm_araclar.js) -->
@@ -326,7 +322,7 @@
     <!-- Koordinat sistemi önerisi (çizimden / koordinatlardan) -->
     <div id="crs-oneri" hidden role="alert"><div id="crs-oneri-metin"></div><div class="iki"><button class="dugme etkin" id="crs-oneri-uygula">Uygula</button><button class="dugme" id="crs-oneri-sec">Başka seç</button></div></div>
     <!-- Hat aplikasyonu göstergesi -->
-    <div id="hat-ozet" hidden><div class="hat-ust"><span id="hat-ok" aria-hidden="true">•</span><div><div id="hat-km">Km —</div><div id="hat-sapma"></div></div></div><div id="hat-gecis" hidden></div><div id="hat-z"></div><div id="hat-kazi" role="status"></div><div class="iki"><button class="dugme" id="hat-nokta">Noktayı al (km)</button><button class="dugme" id="hat-kapat-hizli">Kapat</button></div></div>
+    <div id="hat-ozet" hidden><div class="hat-ust"><span id="hat-ok" aria-hidden="true">•</span><div class="hat-metin"><div id="hat-km">Km —</div><div id="hat-sapma"></div></div><div class="hat-dugmeler"><button class="dugme" id="hat-nokta" title="Bu konumdaki noktayı km ile kaydet">Nokta</button><button class="dugme" id="hat-kapat-hizli" aria-label="Km kutusunu kapat">✕</button></div></div><div id="hat-gecis" hidden></div><div id="hat-z"></div><div id="hat-kazi" role="status"></div></div>
     <div id="hat-secim" class="secim-kutu" hidden><div id="hat-secim-mesaj" role="status"></div><button class="dugme" id="hat-secim-iptal">Seçimden vazgeç</button></div>
     <div id="env-secim" class="secim-kutu" hidden><div role="status">Envanter kartı için haritada bir objeye dokunun.</div><button class="dugme" id="env-secim-iptal">Vazgeç</button></div>
     <div id="iz-rozet" hidden role="button" tabindex="0"></div>
@@ -341,17 +337,20 @@
   <!-- Alt menü: telefonda tek satır, sabit (1.3.0) -->
   <nav id="alt-menu" aria-label="Saha araçları">
     <button id="d-nokta" class="sekme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span>Nokta</span></button>
-    <button id="d-iz" class="sekme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19c3-1 3-6 7-7s4-6 9-7"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg><span>İz</span></button>
-    <button id="d-aplikasyon" class="sekme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M7 12h10"/></svg><span>Aplikasyon</span></button>
-    <button id="d-envanter" class="sekme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Envanter</span></button>
+    <button id="d-olc" class="sekme" title="Ölçme araçları" aria-label="Ölçme araçları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15L15 3l6 6L9 21z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/></svg><span>Cetvel</span></button>
+    <button id="d-ciz" class="sekme" title="Çizim araçları" aria-label="Çizim araçları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg><span>Çizim</span></button>
     <button id="d-menu" class="sekme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menü</span></button>
   </nav>
+  <div id="konum-ust" role="button" tabindex="0" aria-label="Konumu haritada takip et">Konum kapalı</div>
   <div id="alt"><div id="durum" role="status" aria-live="polite">Başlatılıyor…</div><small id="surum">Web</small></div>
 </div>
 
 <section class="sayfa" id="s-menu" aria-label="Menü">
   <header><b>Menü</b><button class="kapat" data-kapat="s-menu" aria-label="Kapat">✕</button></header>
   <div class="govde menu-liste">
+    <button class="menu-oge" id="d-iz"><b>İz kaydı</b><small>Yürüyerek / araçla iz al · kayıt sırasında kırmızı</small></button>
+    <button class="menu-oge" id="d-aplikasyon"><b>Aplikasyon · Km ve ofset</b><small>Güzergah izleme · parabol noktaları · nokta aplikasyonu</small></button>
+    <button class="menu-oge" id="d-envanter"><b>Envanter</b><small>Hemzemin · köprü · tünel kartları</small></button>
     <button class="menu-oge" id="d-proje"><b>Proje</b><small>Dosya aç · telefonda sakla · HCAD / DXF indir</small></button>
     <button class="menu-oge" id="d-katmanlar"><b>Katmanlar</b><small>Aç / kapat · ara</small></button>
     <button class="menu-oge" id="d-konum-ayar"><b>Konum ve koordinat sistemi</b><small>Telefon GPS · projeksiyon (TM 3° dilim 33)</small></button>
@@ -467,11 +466,13 @@
   <header><b>Proje</b><button class="kapat" data-kapat="s-proje" aria-label="Kapat">✕</button></header>
   <div class="govde form">
     <div id="son-bolum" hidden><b class="son-baslik">Son projeler</b><div id="son-liste"></div></div>
+    <div id="nok-bolum" hidden><b class="son-baslik">Son nokta dosyaları <small>(👁 ile aç / kapat)</small></b><div id="nok-liste"></div></div>
     <div id="guz-bolum" hidden><b class="son-baslik">Son güzergahlar <small>(👁 ile aç / kapat)</small></b><div id="guz-liste"></div></div>
     <p>NCZ, DWG, DXF, NCN, KML veya HCAD projesi açın. Açtığınız projeler yukarıdaki listeye eklenir, bir daha aramanız gerekmez.</p>
     <button class="dugme" id="proje-ac">Proje aç…</button>
     <button class="dugme" id="guzergah-ekle">Güzergah ekle (LandXML / KTB)</button>
-    <p>Güzergah, açık projenin üstüne eklenir; proje değiştirseniz de güzergah kalır. Birden fazla dosya seçebilirsiniz.</p>
+    <button class="dugme" id="nokta-ekle">Nokta dosyası ekle (NCN / CSV / TXT)</button>
+    <p>Güzergah ve nokta dosyası açık projenin üstüne eklenir; proje değiştirseniz de kalır. Birden fazla dosya seçebilirsiniz.</p>
     <div class="iki"><button class="dugme" id="proje-sakla">Telefonda sakla</button><button class="dugme" id="proje-devam">Son kaydı aç</button></div>
     <div class="iki"><button class="dugme" id="proje-indir">Proje indir (.hcad)</button><button class="dugme" id="proje-dxf">DXF indir</button></div>
     <p>Telefonda saklanan son kayıt internet olmadan açılır. Başka cihaza taşımak için proje dosyasını indirin.</p>
@@ -513,6 +514,7 @@
   <footer class="olcum-footer"><div id="kayit-sonuc" role="status"></div><button class="dugme etkin" id="nokta-gps">Noktayı al • X / Y / Z</button></footer>
 </section>
 <section class="sayfa" id="s-noktalar" aria-label="Alınan saha noktaları"><header><b>Alınan noktalar</b><button class="kapat" data-kapat="s-noktalar" aria-label="Kapat">✕</button></header><div class="govde form"><div id="nokta-kayit-sayi"></div><div style="overflow:auto"><table><thead><tr><th>Nokta</th><th>Y / Doğu</th><th>X / Kuzey</th><th>Z</th><th>± Yatay</th></tr></thead><tbody id="nokta-kayit-liste"></tbody></table></div><button class="dugme" id="nokta-csv">Ölçü listesini indir (.csv)</button><p>CSV; kot referansı, doğruluk, kaynak ve kayıt saatini içerir. Tüm projeyi HCAD olarak da saklayabilirsiniz.</p></div></section>
+<input type="file" id="nokta-dosya" accept=".ncn,.NCN,.txt,.TXT,.csv,.CSV,.asc,.ASC" multiple style="display:none">
 <input type="file" id="guzergah-dosya" accept=".xml,.XML,.landxml,.ktb,.KTB" multiple style="display:none">
 <input type="file" id="dosya" accept=".xml,.XML,.landxml,.ktb,.KTB,.ncn,.NCN,.ncz,.NCZ,.dwg,.DWG,.dxf,.DXF,.kml,.KML,.hcad,.json" style="display:none">
 

@@ -165,10 +165,10 @@
     /** "Önceki / Sonraki PO-PF" ve parabol içindeysen kalan uzunluk */
     function gecisSatirlari(g, disarida) {
       const s = [], et = (n) => n.etiket + ' ' + km(n.km);
-      if (g.icinde && !disarida) s.push(g.icinde.sepet ? 'Sepet kulpu parabolü içinde · çıkışa ' + m1(g.icinde.kalan) + ' kaldı'
-        : 'Parabol içinde: ' + g.icinde.girisEt + ' → ' + g.icinde.cikisEt + ' · ' + g.icinde.cikisEt + "'ye " + m1(g.icinde.kalan) + ' kaldı');
-      if (g.onceki) s.push('Önceki ' + et(g.onceki) + ' · ' + m1(-g.onceki.mesafe));
-      if (g.sonraki) s.push('Sonraki ' + et(g.sonraki) + ' · +' + m1(g.sonraki.mesafe));
+      if (g.icinde && !disarida) s.push(g.icinde.sepet ? 'Sepet kulpu parabolünde · çıkışa ' + m1(g.icinde.kalan)
+        : 'Parabolde ' + g.icinde.girisEt + ' → ' + g.icinde.cikisEt + ' · ' + g.icinde.cikisEt + "'ye " + m1(g.icinde.kalan));
+      if (g.onceki) s.push('◀ ' + et(g.onceki) + ' · ' + m1(-g.onceki.mesafe));
+      if (g.sonraki) s.push('▶ ' + et(g.sonraki) + ' · +' + m1(g.sonraki.mesafe));
       return s;
     }
     /** Güzergahın tüm PO/PF noktaları: listeden dokununca haritada o noktaya gidilir */
@@ -201,7 +201,7 @@
       }
       $('hat-km').textContent = 'Km ' + km(r.km) + (r.disarida === 'once' ? ' · hattın başından önce' : r.disarida === 'sonra' ? ' · hattın sonundan sonra' : '');
       const yan = Math.abs(r.sapma) < 0.005 ? 'eksende' : (r.sapma > 0 ? 'SAĞ' : 'SOL');
-      $('hat-sapma').textContent = 'Ofset ' + Math.abs(r.sapma).toFixed(2) + ' m ' + yan + ' (±' + root.HCGnss.precision(M.gps.dog) + ')' + (M.gps.provider === 'network' ? ' · AĞ KONUMU, güvenilmez' : '');
+      $('hat-sapma').textContent = 'Ofset ' + Math.abs(r.sapma).toFixed(2) + ' m ' + yan + ' · ±' + root.HCGnss.precision(M.gps.dog) + (M.gps.provider === 'network' ? ' · AĞ KONUMU, güvenilmez' : '');
       ok.textContent = Math.abs(r.sapma) < 0.005 ? '●' : r.sapma > 0 ? '⟵' : '⟶';     // eksene dönmek için gidilecek yön
       const satir = [];
       if (aktif.eksen) {

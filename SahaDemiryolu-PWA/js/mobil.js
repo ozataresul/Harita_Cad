@@ -70,8 +70,9 @@
     window.HCMobileStep('Dokunmatik düğmeler');
     dokunmaBagla(tuval);
 
-    $('d-ac').addEventListener('click', () => $('dosya').click());
-    $('d-ac2').addEventListener('click', () => $('dosya').click());
+    try{if(window.HCLocation||/Android/i.test(navigator.userAgent))document.documentElement.style.setProperty('--alt','2px');}catch(_){}
+    $('d-ac').addEventListener('click', () => sayfa('s-proje', true));
+    $('d-ac2').addEventListener('click', () => sayfa('s-proje', true));
     $('dosya').addEventListener('change', (e) => { if (e.target.files[0]) dosyaAc(e.target.files[0]); });
     $('d-kat').addEventListener('click', () => { katmanListesi(); sayfa('s-kat', true); });
     $('d-olc').addEventListener('click', () => M.arac.ac('olc'));
@@ -117,7 +118,8 @@
     let altlik='google-hybrid';try{const a=localStorage.getItem('dm.altlik');if(a&&a!=='none'&&window.HCAltlik.SOURCES[a])altlik=a;}catch(_){}
     M.basemap.set(altlik);
     $('altlik-sec').addEventListener('change',()=>{try{localStorage.setItem('dm.altlik',$('altlik-sec').value);}catch(_){}});
-    eksenGeriYukle();M.degisti=false;
+    try{localStorage.removeItem(EKSEN_ANAHTAR);}catch(_){}M.degisti=false;     // güzergahlar yalnız kullanıcı açınca / listeden 👁 ile yüklenince gelir
+    
     yaz('Hazır — güzergah ya da çizim açın');
     ciz();
     M.ready=true;
@@ -232,7 +234,8 @@
      --------------------------------------------------------- */
   function dokunmaBagla(tuval) {
     const parmak = new Map();
-    let sonUzaklik = 0, sonOrta = null, hareket = 0, basZaman = 0, cokParmak = false;
+    let sonUzaklik = 0, sonOrta = null, hareket = 0, basZaman = 0, cokParmak = false, arCizim = false, arZaman = null;
+    const arTemizle = () => { if (arZaman) { clearTimeout(arZaman); arZaman = null; } };
 
     const yerel = (e) => {
       const r = tuval.getBoundingClientRect();
@@ -243,13 +246,25 @@
       // Yakalama bazı tarayıcılarda/testlerde hata atabiliyor; dokunmayı düşürmesin.
       try { tuval.setPointerCapture(e.pointerId); } catch (h) { /* önemsiz */ }
       parmak.set(e.pointerId, yerel(e));
-      if (parmak.size === 1) { hareket = 0; basZaman = Date.now(); cokParmak = false; if (M.arac && M.arac.etkin()) M.arac.basla(yerel(e)); }
-      if (parmak.size === 2) { hareket=100; cokParmak = true; if (M.arac) M.arac.iptal(); const g = ikili(parmak); sonUzaklik = g.uz; sonOrta = g.orta; }
+      if (parmak.size === 1) {
+        hareket = 0; basZaman = Date.now(); cokParmak = false; arCizim = false; arTemizle();
+        // Ölçü / çizim aracı: kısa dokunuş + sürükleme haritayı kaydırır; parmağı BASILI TUTUNCA büyüteç açılır ve çizim başlar
+        if (M.arac && M.arac.etkin()) {
+          const id = e.pointerId;
+          arZaman = setTimeout(() => {
+            arZaman = null;
+            if (parmak.size !== 1 || cokParmak || hareket >= 10 || !parmak.has(id)) return;
+            arCizim = true; try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) { /* önemsiz */ }
+            M.arac.basla(parmak.get(id));
+          }, 380);
+        }
+      }
+      if (parmak.size === 2) { hareket=100; cokParmak = true; arTemizle(); arCizim = false; if (M.arac) M.arac.iptal(); const g = ikili(parmak); sonUzaklik = g.uz; sonOrta = g.orta; }
     });
 
     tuval.addEventListener('pointermove', (e) => {
       if (!parmak.has(e.pointerId)) return;
-      if (M.arac && M.arac.etkin() && parmak.size === 1) {
+      if (M.arac && M.arac.etkin() && parmak.size === 1 && arCizim) {
         const yer = yerel(e); parmak.set(e.pointerId, yer);
         if (!cokParmak) M.arac.hareket(yer);
         return;
@@ -285,12 +300,18 @@
       if (!parmak.has(e.pointerId)) return;
       const yer = parmak.get(e.pointerId);
       parmak.delete(e.pointerId);
-      if (M.arac && M.arac.etkin()) { if (!cokParmak) M.arac.birak(yer); if (parmak.size < 2) { sonUzaklik = 0; sonOrta = null; } return; }
+      if (M.arac && M.arac.etkin()) {
+        arTemizle();
+        if (arCizim) { arCizim = false; if (!cokParmak) M.arac.birak(yer); }
+        else if (parmak.size === 0 && hareket < 12 && !cokParmak) yaz('Çizmek için parmağınızı <b>basılı tutun</b> (büyüteç açılır); haritayı kaydırmak için sürükleyin.');
+        if (parmak.size < 2) { sonUzaklik = 0; sonOrta = null; }
+        return;
+      }
       if (parmak.size === 0 && hareket < 12 && Date.now() - basZaman < 600) dokunuldu(yer);
       if (parmak.size < 2) { sonUzaklik = 0; sonOrta = null; }
     };
     tuval.addEventListener('pointerup', birak);
-    tuval.addEventListener('pointercancel', e => { if (M.arac) M.arac.iptal(); parmak.delete(e.pointerId); hareket=100; sonUzaklik=0; sonOrta=null; });
+    tuval.addEventListener('pointercancel', e => { arTemizle(); arCizim = false; if (M.arac) M.arac.iptal(); parmak.delete(e.pointerId); hareket=100; sonUzaklik=0; sonOrta=null; });
   }
 
   function ikili(parmak) {
@@ -335,7 +356,7 @@
      DOSYA AÇMA
      --------------------------------------------------------- */
   function dosyaAc(dosya,secenek) {
-    const eklenen=/\.(xml|landxml|ktb)$/i.test(dosya.name||'');          // güzergah açık çizime eklenir
+    const eklenen=/\.(xml|landxml|ktb)$/i.test(dosya.name||'')||!!(secenek&&secenek.ek);          // güzergah ve nokta eki açık çizime eklenir
     if(!eklenen&&M.degisti&&!window.confirm('Saklanmamış saha değişiklikleri var. Bu çizimi bırakıp dosyayı açmak istiyor musunuz?'))return;
     const serial=++openSerial,previous=M.project,snapshot=JSON.stringify(previous.toJSON());
     if(dosya.size>256*1024*1024){yaz('Dosya 256 MB sınırını aşıyor; masaüstünden daha küçük bir HCAD hazırlayın.');return;}
@@ -386,6 +407,17 @@
         } else {
           throw new Error('Dosya türü anlaşılamadı' + (uzanti ? ' (.' + uzanti + ')' : '') + '. LandXML, NCN, NCZ, DWG, DXF, KML ve HCAD açılır');
         }
+        // Nokta dosyası (NCN/CSV/TXT): açık projenin üstüne EK olarak biner (👁 ile gizlenir); proje olarak da açılabilir
+        let ek=!!(secenek&&secenek.ek);
+        if(!ek&&uzanti==='ncn'&&!(secenek&&secenek.sondan)&&nesneSayisi(M.project)>0&&!(secenek&&secenek.projeOlarak))
+          ek=window.confirm('Nokta dosyasını açık projenin ÜSTÜNE eklemek ister misiniz?\n\nTamam: üstüne ekle (👁 ile gizlenir / gösterilir)\nİptal: ayrı proje olarak aç');
+        if(ek){
+          if(uzanti!=='ncn')throw new Error('Nokta dosyası olarak yalnız NCN / CSV / TXT (ad, Y, X, Z) eklenir.');
+          const bosdu=nesneSayisi(M.project)===0,say=nokUygula(sonuc,ad);
+          if(!(secenek&&secenek.sondan))nokEkle(ad,okuyucu.result,say);else nokZamanla(ad);
+          nokListele();katmanListesi();if(bosdu)sigdir();ciz();yaz(kac(ad)+' eklendi — '+say+' nokta');
+          resolve(true);return;
+        }
         projeyeYukle(sonuc, ad);
         if(!(secenek&&secenek.sondan))sonEkle(ad,okuyucu.result);else sonZamanla(ad);
         sonListele();
@@ -420,9 +452,13 @@
   function boyYazi(b){return b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';}
   function zamanYazi(t){const d=new Date(t),p=n=>String(n).padStart(2,'0'),bugun=new Date();
     return (d.toDateString()===bugun.toDateString()?'bugün':p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear())+' '+p(d.getHours())+':'+p(d.getMinutes());}
+  /** açık projenin kendi katmanları (nokta eki ve güzergah katmanları hariç) */
+  function anaKatmanlar(){return (M.project?M.project.layers:[]).filter(l=>!/^EKSEN_|^NOKTA_/.test(l.name)&&!l.features.some(f=>f.properties&&f.properties.ekDosya));}
+  function anaGizli(){const k=anaKatmanlar();return k.length>0&&k.every(l=>l.visible===false);}
+  function anaGoz(){const g=anaGizli();for(const l of anaKatmanlar())l.visible=g;katmanListesi();sonListele();ciz();yaz(kac(M.dosyaAdi||'Proje')+(g?' gösteriliyor':' gizlendi'));}
   function sonListele(){
     const l=sonOku(),kutu=$('son-liste');$('son-bolum').hidden=!l.length;
-    kutu.innerHTML=l.map((x,i)=>'<div class="son-satir"><button class="son-ac" data-i="'+i+'"><b>'+kac(x.ad)+'</b><small>'+boyYazi(x.boy||0)+' · '+zamanYazi(x.zaman||0)+'</small></button><button class="son-sil" data-i="'+i+'" aria-label="Listeden kaldır">✕</button></div>').join('');
+    kutu.innerHTML=l.map((x,i)=>'<div class="'+(x.ad===M.dosyaAdi?'guz-satir':'son-satir')+'">'+(x.ad===M.dosyaAdi?'<button class="guz-goz ana-goz'+(anaGizli()?' kapali':'')+'" aria-pressed="'+!anaGizli()+'" aria-label="Projeyi gizle / göster">'+(anaGizli()?'🚫':'👁')+'</button>':'')+'<button class="son-ac" data-i="'+i+'"><b>'+kac(x.ad)+'</b><small>'+boyYazi(x.boy||0)+' · '+zamanYazi(x.zaman||0)+'</small></button><button class="son-sil" data-i="'+i+'" aria-label="Listeden kaldır">✕</button></div>').join('');
   }
   async function sonAc(i){
     const x=sonOku()[i];if(!x)return;
@@ -483,8 +519,64 @@
     yaz(kac(x.ad)+(goster?' gösteriliyor':' gizlendi'));
   }
   async function guzSil(i){
-    const l=guzOku(),x=l[i];if(!x)return;l.splice(i,1);guzYaz(l);guzListele();
+    const l=guzOku(),x=l[i];if(!x)return;
+    for(const k of guzKatmanlar(x))M.project.removeLayer(k.id);          // ekrandan da kalkar
+    l.splice(i,1);guzYaz(l);guzListele();katmanListesi();ciz();yaz(kac(x.ad)+' kaldırıldı');
     try{await S.sonStore('del','guz:'+x.ad);}catch(_){}
+  }
+  /* SON NOKTA DOSYALARI (1.6): NCN/CSV/TXT nokta dosyaları açık projenin üstüne eklenir, 👁 ile gizlenir / gösterilir. */
+  const NOK_ANAHTAR='dm.sonNok',NOK_ADET=10;
+  const nokKatmanAdi=(ad)=>'NOKTA_'+String(ad).replace(/\.[^.]+$/,'');
+  function nokOku(){try{const v=JSON.parse(localStorage.getItem(NOK_ANAHTAR)||'[]');return Array.isArray(v)?v.filter(x=>x&&x.ad):[];}catch(_){return [];}}
+  function nokYaz(l){try{localStorage.setItem(NOK_ANAHTAR,JSON.stringify(l));}catch(_){}}
+  function nokZamanla(ad){const l=nokOku(),i=l.findIndex(x=>x.ad===ad);if(i<0)return;const [e]=l.splice(i,1);e.zaman=Date.now();l.unshift(e);nokYaz(l);}
+  /** sonuc (ayrıştırıcı çıktısı) -> tek katman olarak açık projeye ekler; nokta sayısını döndürür */
+  function nokUygula(sonuc,ad){
+    const P=projeOlustur(sonuc,ad),adi=nokKatmanAdi(ad);
+    const eski=M.project.layers.find(x=>x.name===adi);if(eski)M.project.removeLayer(eski.id);
+    const l=M.project.addLayer(adi,{color:'#ffd400',pointSize:5});let say=0;
+    for(const k of P.layers)for(const f of k.features){f.properties=f.properties||{};f.properties.ekDosya=ad;l.addFeature(f);say++;}
+    return say;
+  }
+  async function nokEkle(ad,buf,say){
+    if(!buf||!S.sonStore)return;
+    try{
+      await S.sonStore('put','nok:'+ad,{ad,boy:buf.byteLength,zaman:Date.now(),veri:buf});
+      const l=nokOku().filter(x=>x.ad!==ad);l.unshift({ad,boy:buf.byteLength,zaman:Date.now(),say});
+      for(const x of l.slice(NOK_ADET))S.sonStore('del','nok:'+x.ad).catch(()=>{});
+      nokYaz(l.slice(0,NOK_ADET));nokListele();
+    }catch(_){/* yer yok: dosya yine eklendi, yalnız listeye girmedi */}
+  }
+  function nokDurum(x){const l=M.project.layers.find(k=>k.name===nokKatmanAdi(x.ad)&&k.features.some(f=>f.properties&&f.properties.ekDosya===x.ad));return {yuklu:!!l,gorunur:!!l&&l.visible!==false,katman:l};}
+  function nokListele(){
+    const l=nokOku(),kutu=$('nok-liste');$('nok-bolum').hidden=!l.length;
+    kutu.innerHTML=l.map((x,i)=>{const d=nokDurum(x);
+      return '<div class="guz-satir"><button class="guz-goz'+(d.gorunur?'':' kapali')+'" data-i="'+i+'" aria-pressed="'+d.gorunur+'" aria-label="'+(d.gorunur?'Noktaları gizle':'Noktaları göster')+'">'+(d.gorunur?'👁':'🚫')+'</button>'
+        +'<button class="son-ac" data-i="'+i+'"><b>'+kac(x.ad)+'</b><small>'+(x.say||0)+' nokta · '+boyYazi(x.boy||0)+' · '+zamanYazi(x.zaman||0)+'</small></button>'
+        +'<button class="son-sil" data-i="'+i+'" aria-label="Listeden kaldır">✕</button></div>';}).join('');
+  }
+  async function nokAc(i){
+    const x=nokOku()[i];if(!x)return false;
+    yaz(kac(x.ad)+' ekleniyor…');
+    try{
+      const k=await S.sonStore('get','nok:'+x.ad);
+      if(!k||!k.veri){nokYaz(nokOku().filter(y=>y.ad!==x.ad));nokListele();yaz('<b>Açılamadı:</b> '+kac(x.ad)+' telefonda bulunamadı; listeden kaldırıldı. Dosyayı yeniden seçin.',true);return false;}
+      return await dosyaAc(new File([k.veri],x.ad),{ek:true,sondan:true});
+    }catch(e){yaz('<b>Açılamadı:</b> '+kac(e&&e.message||e),true);return false;}
+  }
+  /** 👁: yüklüyse gizler / gösterir; yüklü değilse listeden yeniden yükler */
+  async function nokGoz(i){
+    const x=nokOku()[i];if(!x)return;
+    const d=nokDurum(x);
+    if(!d.yuklu){await nokAc(i);return;}
+    d.katman.visible=!d.gorunur;katmanListesi();nokListele();ciz();
+    yaz(kac(x.ad)+(d.katman.visible?' gösteriliyor':' gizlendi'));
+  }
+  async function nokSil(i){
+    const l=nokOku(),x=l[i];if(!x)return;
+    const d=nokDurum(x);if(d.yuklu)M.project.removeLayer(d.katman.id);   // ekrandan da kalkar
+    l.splice(i,1);nokYaz(l);nokListele();katmanListesi();ciz();yaz(kac(x.ad)+' kaldırıldı');
+    try{await S.sonStore('del','nok:'+x.ad);}catch(_){}
   }
   async function guzergahEkle(liste){
     let ok=0;
@@ -625,6 +717,10 @@
 
   function projeyeYukle(sonuc, ad) {
     if(sonuc.project){projeGoster(sonuc.project,ad);return;}
+    projeGoster(projeOlustur(sonuc,ad),ad);
+  }
+  /** Ayrıştırıcı çıktısından proje kurar (göstermez): nokta dosyası eki de bunu kullanır */
+  function projeOlustur(sonuc, ad) {
     if(!sonuc||!Array.isArray(sonuc.features))throw Error('Çizim nesne listesi okunamadı');
     const P = new H.Project();
     P.layers.length = 0;
@@ -662,7 +758,7 @@
     if(atlanan||sonuc.layerMappingUnknown)P.acilisUyarisi={yol:ad,sayi:atlanan,hata:sonuc.layerMappingUnknown?'NCZ tabaka eşlemesi kesin değil.':''};
     // Validate before replacing the active field project.
     H.Project.fromJSON(P.toJSON());
-    projeGoster(P,ad);
+    return P;
   }
 
   /** Enlem / boylamlı çizimi (KML vb.) seçili projeksiyona çevirir */
@@ -686,6 +782,10 @@
     for(const l of M.project.layers){const e=l.features.filter(f=>f.properties&&f.properties.dmEksen);
       if(!e.length||P.layers.some(x=>x.features.some(f=>f.properties?.dmEksen&&f.properties.dmEksen.ad===e[0].properties.dmEksen.ad)))continue;
       let h=P.layers.find(x=>x.name===l.name);if(!h){h=P.addLayer(l.name,{color:l.color,lineWidth:l.lineWidth});h.visible=l.visible!==false;}for(const f of e)h.addFeature(f);}
+    // açık nokta dosyaları yeni projede de kalır (görünürlük durumuyla)
+    for(const l of M.project.layers){const e=l.features.filter(f=>f.properties&&f.properties.ekDosya);if(!e.length)continue;
+      const ek=e[0].properties.ekDosya;if(P.layers.some(x=>x.features.some(f=>f.properties&&f.properties.ekDosya===ek)))continue;
+      const h=P.addLayer(l.name,{color:l.color,pointSize:l.pointSize});h.visible=l.visible!==false;for(const f of e)h.addFeature(f);}
     M.project = P;
     P.projectionCrs=secili;P.coordinateSystem=secili;
     if(M.parcel)M.parcel.reset();
@@ -760,10 +860,7 @@
     const f=new H.Feature('polyline',{points:window.DMEksen.koseler(def)},{layer:adi,name:def.ad,dmEksen:def});
     l.addFeature(f);return f;
   }
-  function eksenSakla(){
-    const hepsi=[];for(const l of M.project.layers)for(const f of l.features)if(f.properties&&f.properties.dmEksen)hepsi.push(f.properties.dmEksen);
-    try{localStorage.setItem(EKSEN_ANAHTAR,JSON.stringify({crs:M.crs,eksenler:hepsi}));return true;}catch(_){return false;}
-  }
+  function eksenSakla(){return true;}      // 1.5: açık güzergahlar artık kendiliğinden saklanıp geri yüklenmez; 'Son güzergahlar' listesi kullanılır
   M.eksenSakla=eksenSakla;
   function eksenGeriYukle(){
     try{const v=JSON.parse(localStorage.getItem(EKSEN_ANAHTAR)||'null');if(!v||!v.eksenler||!v.eksenler.length||v.crs!==M.crs)return;
@@ -786,7 +883,7 @@
     let b=null;for(const f of eklenen){const q=f.getBounds();b=b?{minX:Math.min(b.minX,q.minX),minY:Math.min(b.minY,q.minY),maxX:Math.max(b.maxX,q.maxX),maxY:Math.max(b.maxY,q.maxY)}:q;}
     sayfa('s-proje',false);takipAyarla(false);M.merkezBekliyor=false;
     if(b)M.viewport.fitToBounds(b,50);else sigdir();
-    if(eklenen.length&&!M.dosyaAdi)$('baslik').innerHTML='Saha Demiryolu<small>'+kac(r.eksenler.map(d=>d.ad).join(', '))+'</small>';
+    if(eklenen.length&&!M.dosyaAdi)$('baslik').innerHTML='DYCAD<small>'+kac(r.eksenler.map(d=>d.ad).join(', '))+'</small>';
     const uyari=r.uyari.concat(...r.eksenler.map(d=>d.uyari.map(u=>d.ad+': '+u)));
     if(ornek.x<250000||ornek.x>750000)uyari.unshift('Sağa değerler TM aralığı dışında; projeksiyon / dilimi kontrol edin');
     if(!saklandi)uyari.push('Güzergah telefonda saklanamadı (çok büyük); uygulama kapanınca yeniden açın');
@@ -1020,7 +1117,7 @@
       const s=JSON.parse(HCLocation.snapshot()),d=s.diagnostics;
       if(s.position&&s.position.shared)return 'Sahte (mock) konum açık: konum paylaşan diğer uygulamayı kapatın';
       if(d){
-        if(d.finePermission===false)return 'Hassas konum izni kapalı: Ayarlar > Uygulamalar > Saha Demiryolu > İzinler > Konum';
+        if(d.finePermission===false)return 'Hassas konum izni kapalı: Ayarlar > Uygulamalar > DYCAD > İzinler > Konum';
         const P=(d.providers||[]).filter(p=>p.provider!=='passive');
         if(P.length&&!P.some(p=>p.enabled))return 'Telefonun Konum ayarı kapalı — hızlı ayarlardan açın';
         if(s.active&&Number.isFinite(d.satellites))return 'Uydu: '+d.satellites+' görünüyor · '+d.usedSatellites+' kullanılıyor (açık alana çıkın)';
@@ -1049,15 +1146,21 @@
     try{$('gps-tani-bilgi').textContent=window.HCLocation?G.diagnostics(JSON.parse(HCLocation.snapshot())):'Kaynak tanısı Android APK içinde kullanılabilir.';}catch(_){$('gps-tani-bilgi').textContent='Kaynak bilgisi okunamadı.';}
   }
   function konumUst(){
+    /* kısa gösterim: uydu yoksa yalnız "Uydu bekleniyor" */
     const g=M.gps,bar=$('konum-ust'),fresh=G.fresh(g);
     const bas=M.takip?'◉ TAKİP · ':'◎ ';
-    if(!g){const n=bekleNedeni();bar.textContent=bas+(M.tracker?.id!=null?'Konum bekleniyor':'Konum kapalı — açmak için dokunun')+' · ± —'+(n&&n!=='Konum durduruldu'?'\n'+n:'');}
-    else bar.textContent=bas+(fresh?sourceName(g):'ESKİ KONUM')+' · ± '+G.precision(g.dog)+(M.konumAdet>1&&fresh?' · '+M.konumAdet+' ölçü ort.':'')+' · '+Math.max(0,Math.floor((Date.now()-g.time)/1000))+' sn'
-      +(Number.isFinite(g.x)?'\nY '+g.x.toFixed(2)+'  X '+g.y.toFixed(2)+(Number.isFinite(g.altitude)?'  Z '+g.altitude.toFixed(1):''):'');
-    if(g&&(agKonumu(g)||!fresh)){const n=bekleNedeni();bar.textContent+='\n⚠ '+(agKonumu(g)?'Uydu bekleniyor — km/ofset güvenilmez. ':'')+n;}
-    if(g&&fresh&&!window.HCLocation&&Number.isFinite(g.dog)&&g.dog>30)bar.textContent+='\n⚠ Doğruluk düşük (± '+G.precision(g.dog)+'): açık alanda bekleyin — km/ofset güvenilmez.';
+    let ok=true,t;
+    const neden=()=>{const n=bekleNedeni();return n&&n!=='Konum durduruldu'&&!/^Uydu:/.test(n)?'\n'+n:'';};   // yalnız işe yarar neden (izin, ayar, mock) eklenir
+    if(!g){ok=false;t=bas+(M.tracker?.id!=null?'Uydu bekleniyor':'Konum kapalı — açmak için dokunun')+(M.tracker?.id!=null?neden():(M.konumHata?'\n'+M.konumHata:''));}
+    else if(agKonumu(g)||!fresh){ok=false;t=bas+'Uydu bekleniyor'+neden();}
+    else{
+      t=bas+sourceName(g)+' · ± '+G.precision(g.dog)+(M.konumAdet>1?' · '+M.konumAdet+' ölçü ort.':'')
+        +(Number.isFinite(g.x)?'\nY '+g.x.toFixed(2)+'  X '+g.y.toFixed(2)+(Number.isFinite(g.altitude)?'  Z '+g.altitude.toFixed(1):''):'');
+      if(!window.HCLocation&&Number.isFinite(g.dog)&&g.dog>30)t+='\nDoğruluk düşük';
+    }
+    bar.textContent=t;
     bar.classList.toggle('takipte',!!M.takip);$('d-konumagit').classList.toggle('takipte',!!M.takip);$('d-konumagit').setAttribute('aria-pressed',String(!!M.takip));
-    bar.style.color=fresh&&!agKonumu(g)?'#58a6ff':'#f0c040';
+    bar.style.color=ok?'#58a6ff':'#f0c040';
   }
   function olcumPanel(){
     const mode=$('nokta-z-mod').value,g=M.gps;$('nokta-z-elle-alan').hidden=mode!=='manual';$('nokta-z-fark-alan').hidden=mode!=='offset';
@@ -1123,17 +1226,21 @@
     try{if(localStorage.getItem('dm.ekran')==='0')$('gps-ekran').checked=false;}catch(_){}
     $('gps-ekran').addEventListener('change',()=>{try{localStorage.setItem('dm.ekran',$('gps-ekran').checked?'1':'0');}catch(_){}ekranAcikTut();});
     // iPhone/iPad: dosya seçicide uzantı süzgeci .ncz/.dwg gibi türleri soluk gösterir; süzgeç kaldırılır
-    if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){$('dosya').removeAttribute('accept');$('guzergah-dosya').removeAttribute('accept');}
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){$('dosya').removeAttribute('accept');$('guzergah-dosya').removeAttribute('accept');$('nokta-dosya').removeAttribute('accept');}
     ekranAcikTut();                                  // açılışta: ekran uyku moduna geçmesin (varsayılan açık)
     click('konum-ust',takipDegistir);$('konum-ust').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();takipDegistir();}});
     for(const id of ['nokta-z-mod','nokta-z-elle','nokta-z-fark','nokta-limit'])$(id).addEventListener('input',olcumPanel);
     click('nokta-liste',pointList);click('nokta-csv',()=>{const out=G.csv(M.project);if(!out.count){yaz('Dışa aktarılacak saha ölçümü yok');return;}indir(out.text,'HaritaCAD-Saha-Noktalar.csv','text/csv');});
     click('d-proje',()=>sayfa('s-proje',true));click('d-nokta',()=>{gpsDegistir();sayfa('s-nokta',true);});click('d-konumagit',takipDegistir);
-    click('proje-ac',()=>$('dosya').click());$('d-proje').addEventListener('click',()=>{guzListele();sonListele();});click('guzergah-ekle',()=>{if(!nesneSayisi(M.project))yaz('Önce bir proje açın; güzergah onun üstüne eklenir. (Yine de güzergahı tek başına da açabilirsiniz.)');$('guzergah-dosya').click();});
+    click('proje-ac',()=>$('dosya').click());$('d-proje').addEventListener('click',()=>{guzListele();nokListele();sonListele();});click('guzergah-ekle',()=>{if(!nesneSayisi(M.project))yaz('Önce bir proje açın; güzergah onun üstüne eklenir. (Yine de güzergahı tek başına da açabilirsiniz.)');$('guzergah-dosya').click();});
     $('guzergah-dosya').addEventListener('change',e=>{if(e.target.files&&e.target.files.length)guzergahEkle(e.target.files);});
+    $('nok-liste').addEventListener('click',e=>{const g=e.target.closest('.guz-goz'),a=e.target.closest('.son-ac'),s=e.target.closest('.son-sil');
+      if(g)nokGoz(+g.dataset.i);else if(a)nokAc(+a.dataset.i).then(ok=>{if(ok)sayfa('s-proje',false);});else if(s)nokSil(+s.dataset.i);});nokListele();
+    click('nokta-ekle',()=>$('nokta-dosya').click());
+    $('nokta-dosya').addEventListener('change',async e=>{const L=Array.from(e.target.files||[]);for(const f of L)await dosyaAc(f,{ek:true});$('nokta-dosya').value='';});
     $('guz-liste').addEventListener('click',e=>{const g=e.target.closest('.guz-goz'),a=e.target.closest('.son-ac'),s=e.target.closest('.son-sil');
       if(g)guzGoz(+g.dataset.i);else if(a)guzAc(+a.dataset.i).then(ok=>{if(ok)sayfa('s-proje',false);});else if(s)guzSil(+s.dataset.i);});guzListele();
-    $('son-liste').addEventListener('click',e=>{const a=e.target.closest('.son-ac'),s=e.target.closest('.son-sil');if(a)sonAc(+a.dataset.i);else if(s)sonSil(+s.dataset.i);});sonListele();click('proje-sakla',sakla);click('proje-devam',devam);
+    $('son-liste').addEventListener('click',e=>{const a=e.target.closest('.son-ac'),s=e.target.closest('.son-sil');if(e.target.closest('.ana-goz'))anaGoz();else if(a)sonAc(+a.dataset.i);else if(s)sonSil(+s.dataset.i);});sonListele();click('proje-sakla',sakla);click('proje-devam',devam);
     click('proje-indir',()=>{indir(JSON.stringify(M.project.toJSON()),(M.project.name||'Saha').replace(/\.[^.]+$/,'')+'.hcad','application/json');yaz('Proje indirme isteği gönderildi');});
     click('proje-dxf',()=>{try{const text=H.DXFWriter.write(M.project);indir((H.NCZParser||window.NCZParser).encodeAnsi(text),'HaritaCAD-Saha.dxf','application/dxf');yaz('DXF indirme isteği gönderildi');}catch(e){yaz(kac(e.message)+(e.omitted?' · Tam proje için Proje indir (.hcad) kullanın.':''));}});
     click('gps-baslat',gpsDegistir);click('gps-durdur',gpsDurdur);

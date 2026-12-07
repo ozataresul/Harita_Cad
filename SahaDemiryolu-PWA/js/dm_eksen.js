@@ -373,12 +373,15 @@
       }
     });
     // PO / PF işaretleri: eksenin SOLUNA, km etiketlerinin tersi yöne yazılır
-    for (const p of gecisNoktalari(def).noktalar) {
+    let sonEt = null;
+    if (vp.zoom >= 0.05) for (const p of gecisNoktalari(def).noktalar) {          // çok uzaklaşınca (1 px > 20 m) hiç çizilmez
       const q = nokta(def, p.s);
       if (q.x < g.minX - pay || q.x > g.maxX + pay || q.y < g.minY - pay || q.y > g.maxY + pay) continue;
       const e = vp.worldToScreen(q.x, q.y), nx = Math.sin(q.a), ny = Math.cos(q.a);
       ctx.save(); ctx.fillStyle = '#ffd400'; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(e.x, e.y, 4.5, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (sonEt && Math.hypot(e.x - sonEt.x, e.y - sonEt.y) < 70) continue;          // yazılar üst üste binmesin (nokta çizildi, yazı atlandı)
+      sonEt = e;
       const t = p.etiket + ' ' + kmYaz(p.km), w = ctx.measureText(t).width, x = e.x - nx * 10 - (nx > 0.3 ? w : 0), y = e.y - ny * 12;
       ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#ffd400'; ctx.fillText(t, x, y); ctx.restore();
     }
