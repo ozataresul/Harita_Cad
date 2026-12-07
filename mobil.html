@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="haritacad-version" content="web">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DYCAD</title>
+<script src="js/mobil_boot.js"></script>
+<script src="js/mobil_tema.js"></script>
+<!-- Dağıtım biçimi: MOBIL_PAKETLE.bat her şeyi HaritaCAD-Saha.html içine gömer;
+     telefona o tek dosya kopyalanıp doğrudan açılır (sunucu/internet gerekmez). -->
+<link rel="icon" href="assets/mobil-192.png">
+<link rel="apple-touch-icon" href="assets/mobil-192.png">
+<link rel="manifest" href="mobil.webmanifest">
+<style>
+  /* Renkler masaüstü HaritaCAD'le aynı (css/workspace.css · css/tema.css); açık tema güneş altında okunur (js/mobil_tema.js) */
+  :root {
+    --zemin: #10191f; --tuval: #0a0e14; --panel: #172229; --cizgi: #304149; --dugme-zemin: #1e2c33;
+    --yazi: #ecf2f1; --soluk: #9fb1b9; --vurgu: #70dec7; --vurgu-yazi: #0b2420; --yesil: #3fb950; --sari: #f0c040;
+    --kart: #0d151e; --kart-cizgi: #335169; --yuzer: #172229ed; --yuzer-yazi: #ffffff; --tamam: #65d499; --tamam-zemin: #153427f2;
+    color-scheme: dark;
+    --ust: env(safe-area-inset-top, 0px); --alt: env(safe-area-inset-bottom, 0px);
+  }
+  :root[data-tema="acik"] {
+    --zemin: #f4f6f8; --tuval: #ffffff; --panel: #ffffff; --cizgi: #c9d2d8; --dugme-zemin: #eaeef1;
+    --yazi: #1a2328; --soluk: #4f5f67; --vurgu: #0d7060; --vurgu-yazi: #ffffff; --yesil: #1a7f37; --sari: #8a5a00;
+    --kart: #f4f8fb; --kart-cizgi: #b8c9d6; --yuzer: #ffffffee; --yuzer-yazi: #1a2328; --tamam: #1a7f37; --tamam-zemin: #e3f4e8f2;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--zemin); color: var(--yazi);
+    font: 14px/1.35 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; overscroll-behavior: none; }
+
+  #uygulama { display: flex; flex-direction: column; height: 100%; }
+
+  /* ---- üst çubuk ---- */
+  #ust { flex: 0 0 auto; padding: calc(6px + var(--ust)) 8px 6px; background: var(--panel);
+    border-bottom: 1px solid var(--cizgi); display: flex; align-items: center; gap: 6px; }
+  #ust .ad { font-weight: 600; font-size: 15px; margin-right: auto; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  #ust .ad small { display: block; font-weight: 400; font-size: 11px; color: var(--soluk); }
+  .dugme { flex: 0 0 auto; min-width: 44px; height: 40px; padding: 0 10px; border-radius: 8px;
+    background: var(--dugme-zemin); color: var(--yazi); border: 1px solid var(--cizgi); font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .dugme.etkin { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); font-weight: 600; }
+  .dugme svg { width: 18px; height: 18px; }
+
+  /* ---- tuval ---- */
+  #tuval-kap { position: relative; flex: 1 1 auto; min-height: 0; background: var(--tuval); touch-action: none; }
+  #tuval { display: block; width: 100%; height: 100%; }
+  #olcek { position: absolute; left: 10px; bottom: 10px; background: var(--yuzer);
+    border: 1px solid var(--cizgi); border-radius: 6px; padding: 3px 7px; font-size: 11px; color: var(--soluk); }
+  #yakinlik { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #yakinlik button { width: 44px; height: 44px; border-radius: 22px; font-size: 22px; line-height: 1;
+    background: var(--yuzer); color: var(--yazi); border: 1px solid var(--cizgi); }
+  #bos { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; color: var(--soluk); text-align: center; padding: 24px; }
+  #bos b { color: var(--yazi); font-size: 16px; }
+
+  /* ---- alt bilgi ---- */
+  #alt { flex: 0 0 auto; padding: 6px 10px calc(6px + var(--alt)); background: var(--panel);
+    border-top: 1px solid var(--cizgi); font-size: 12px; color: var(--soluk);
+    display: flex; gap: 10px; align-items: center; min-height: 34px; }
+  #alt #durum { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #alt #durum.uzun { white-space: normal; overflow-y: auto; text-overflow: clip; max-height: 7.5em; line-height: 1.35; }
+  #alt b { color: var(--yazi); }
+
+  /* ---- kayan pencere ---- */
+  .sayfa { position: fixed; left: 0; right: 0; bottom: 0; max-height: 72%; background: var(--panel);
+    border-top: 1px solid var(--cizgi); border-radius: 14px 14px 0 0;
+    display: none; flex-direction: column; z-index: 20;
+    padding-bottom: var(--alt); }
+  .sayfa.acik { display: flex; }
+  .sayfa header { display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    border-bottom: 1px solid var(--cizgi); }
+  .sayfa header b { flex: 1 1 auto; }
+  .sayfa .govde { overflow: auto; -webkit-overflow-scrolling: touch; padding: 6px 0 10px; }
+  .kapat { width: 36px; height: 36px; border-radius: 18px; background: var(--dugme-zemin); color: var(--yazi);
+    border: 1px solid var(--cizgi); font-size: 16px; }
+
+  .kat { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--cizgi); }
+  .kat .renk { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #0008; flex: 0 0 auto; }
+  .kat .ad { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kat .say { color: var(--soluk); font-size: 11px; }
+  .kat .goz { width: 40px; height: 32px; border-radius: 6px; background: var(--dugme-zemin); border: 1px solid var(--cizgi);
+    color: var(--soluk); }
+  .kat .goz.acik { color: var(--yesil); border-color: #2ea04366; }
+
+  .satir { display: flex; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--cizgi); }
+  .satir .k { color: var(--soluk); flex: 0 0 42%; }
+  .satir .d { flex: 1 1 auto; word-break: break-word; }
+  .bos-not { padding: 18px 14px; color: var(--soluk); text-align: center; }
+  .araclar { display:flex; gap:6px; padding:8px; background:var(--panel); }
+  .araclar button { flex:1; min-height:46px; }
+  .form { padding:12px; display:grid; gap:12px; }
+  .sayfa .govde.form { padding:12px; }
+  .form label { display:grid; gap:6px; color:var(--soluk); }
+  input, select, textarea { width:100%; min-height:44px; background:var(--zemin); color:var(--yazi);
+    border:1px solid var(--cizgi); border-radius:8px; padding:10px; font:inherit; }
+  .form .dugme { min-height:46px; height:auto; padding:10px; }
+  .form p { margin:0; color:var(--soluk); font-size:13px; }
+  .iki { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #gps-bilgi { white-space:pre-line; padding:12px; border:1px solid var(--cizgi); border-radius:8px; }
+  #gps-rozet { position:absolute; left:10px; top:10px; padding:7px 10px; border-radius:8px;
+    background:var(--panel); color:var(--vurgu); pointer-events:none; }
+  #olcu-arac { position:absolute; left:8px; top:10px; right:8px; display:flex; gap:6px; }
+  [hidden] { display:none !important; }
+  button:disabled { opacity:.45; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--vurgu); }
+  #kat-ara { margin:10px 12px; width:calc(100% - 24px); }
+  #baslat-hata { padding:12px; background:#602b29; color:white; }
+  #konum-ust { padding:7px 10px; background:var(--panel); border-bottom:1px solid var(--cizgi); color:var(--sari); font-size:12px; }
+  #gps-rozet { display:none; }
+  #apl-ozet { max-width:360px; position:absolute; top:8px; left:8px; right:64px; padding:10px; border:1px solid var(--sari); border-radius:10px; background:var(--yuzer); pointer-events:none; }
+  #apl-yon { display:flex; align-items:center; gap:12px; }
+  #apl-ok { display:block; font-size:48px; line-height:1; width:52px; text-align:center; color:var(--tamam); }
+  #apl-mesafe { font-size:25px; font-weight:bold; }
+  #apl-durum, #apl-yon-turu { font-size:12px; margin-top:4px; }
+  #apl-detay { white-space:pre-line; font-size:11px; margin-top:6px; }
+  #apl-ozet[data-state="arrived"] { border-color:var(--tamam); background:var(--tamam-zemin); }
+  #apl-ozet[data-state="waiting"] #apl-ok { visibility:hidden; }
+  #apl-birlikte { pointer-events:auto; padding:5px 10px; margin-top:6px; min-height:32px; }
+  #altlik-kaynak { position:absolute; left:10px; bottom:38px; padding:3px 7px; background:var(--yuzer); color:var(--yuzer-yazi); border-radius:6px; font-size:12px; pointer-events:none; }
+  #apl-secim, #cbs-secim { position:absolute; left:8px; right:64px; bottom:66px; padding:8px; background:var(--yuzer); border:1px solid var(--vurgu); border-radius:8px; }
+  #apl-secim button, #cbs-secim button { margin-top:6px; }
+  .olcum-kart { background:var(--kart); border:1px solid var(--kart-cizgi); border-radius:12px; padding:14px; white-space:pre-line; font:500 15px/1.7 ui-monospace,Consolas,monospace; }
+  #konum-ust { white-space:pre-line; cursor:pointer; display:flex; flex-direction:column; justify-content:center; }
+  .menu-oge.kayit { border-left:4px solid #e5534b; }
+  #kayit-sonuc { white-space:pre-line; color:var(--tamam); }
+  #nokta-gps { min-height:58px; font-size:17px; font-weight:700; }
+  .mini-not { font-size:12px; color:var(--soluk); }
+  .form label.check { display:flex; align-items:center; gap:10px; }
+  .check input { width:20px; min-height:20px; flex:0 0 auto; }
+  #s-noktalar table { width:100%; border-collapse:collapse; font-size:12px; }
+  #s-noktalar th,#s-noktalar td { padding:8px; border-bottom:1px solid var(--cizgi); text-align:right; white-space:nowrap; }
+  #s-noktalar th:first-child,#s-noktalar td:first-child { text-align:left; }
+  @media(min-width:760px){.sayfa{left:auto;right:12px;bottom:12px;width:440px;max-height:calc(100% - 24px);border:1px solid var(--cizgi);border-radius:16px;} .dugme{font-size:14px;} .araclar{gap:10px;}.araclar button{min-height:52px;}}
+  .olcum-footer { flex:0 0 auto; padding:10px 12px; border-top:1px solid var(--cizgi); background:var(--panel); }
+  .olcum-footer .dugme { width:100%; }
+  #d-tema .tema-ay { display:none; } :root[data-tema="acik"] #d-tema .tema-gunes { display:none; } :root[data-tema="acik"] #d-tema .tema-ay { display:inline; }
+  :root[data-tema="acik"] .kat .renk { border-color:#0003; }
+
+  /* ---- 1.3.0: telefon için tek satır alt menü, menü sayfası, harita üstü göstergeler ---- */
+  #alt-menu { flex:0 0 auto; display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel); border-top:1px solid var(--cizgi); }
+  #alt-menu .sekme { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px; padding:6px 2px 4px;
+    background:none; border:0; color:var(--soluk); font:600 11px/1.1 inherit; position:relative; }
+  #alt-menu .sekme svg { width:24px; height:24px; }
+  #alt-menu .sekme.etkin { color:var(--vurgu); }
+  #alt-menu .sekme.etkin::before { content:''; position:absolute; top:0; left:22%; right:22%; height:3px; border-radius:0 0 3px 3px; background:var(--vurgu); }
+  #alt-menu .sekme.kayit { color:#e5534b; }
+  #alt-menu .sekme.kayit::after { content:''; position:absolute; top:8px; right:28%; width:8px; height:8px; border-radius:4px; background:#e5534b; }
+  #alt { min-height:26px; padding-top:3px; padding-bottom:calc(3px + var(--alt)); font-size:11px; }
+  :root { --kh:44px; }
+  .sayfa { bottom:calc(56px + 26px + var(--kh) + var(--alt)); max-height:calc(100% - 56px - 26px - var(--kh) - 130px); padding-bottom:0; }
+  .menu-liste { display:grid; gap:0; padding:0; }
+  .menu-oge { display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:13px 16px; background:none; color:var(--yazi);
+    border:0; border-bottom:1px solid var(--cizgi); font:inherit; min-height:56px; }
+  .menu-oge b { font-size:15px; } .menu-oge small { color:var(--soluk); font-size:12px; }
+  /* Manuel dever ve kayıp zaman (js/dm_hesap.js): tam boy sayfa */
+  .sayfa.tam { top:var(--ust); max-height:none; }
+  .sayfa.tam .govde { flex:1 1 auto; }
+  .sayfa.tam .govde > * { flex-shrink:0; }
+  .dv-alan { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .dv-alan input:disabled { opacity:.75; border-style:dashed; }
+  .dv-sonuclar { align-items:stretch; }
+  .dv-sonuclar .olcum-kart { min-width:0; font-size:12px; }
+  .dv-sonuc { white-space:pre-line; font-size:13px; font-weight:700; margin-top:6px; }
+  .dv-sonuc[data-tur="d"] { color:#ff7b7b; } .dv-sonuc[data-tur="V"] { color:#5fdc8c; } .dv-sonuc[data-tur="R"] { color:#c99bff; }
+  :root[data-tema="acik"] .dv-sonuc[data-tur="d"] { color:#c0392b; }
+  :root[data-tema="acik"] .dv-sonuc[data-tur="V"] { color:#1c7d44; }
+  :root[data-tema="acik"] .dv-sonuc[data-tur="R"] { color:#8e44ad; }
+  .dv-limit { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; }
+  .dv-limit td, .dv-limit th { border:1px solid var(--cizgi); padding:4px 8px; text-align:left; }
+  .dv-limit th { background:#ffff00; color:#000; text-align:center; }
+  #dv-tablo { overflow:auto; height:62vh; min-height:300px; border:2px solid var(--cizgi); -webkit-overflow-scrolling:touch; position:relative; }
+  .dv-matris { --ok-z:#17402a; --ok-y:#9be8b3; --er-z:#4a1d22; --er-y:#ffb0b6; border-collapse:separate; border-spacing:0; font-size:12px; font-variant-numeric:tabular-nums; }
+  :root[data-tema="acik"] .dv-matris { --ok-z:#c6efce; --ok-y:#006100; --er-z:#ffc7ce; --er-y:#9c0006; }
+  .dv-matris th, .dv-matris td { border-right:1px solid var(--cizgi); border-bottom:1px solid var(--cizgi); padding:0 4px; height:22px; text-align:center; white-space:nowrap; }
+  .dv-matris td { min-width:44px; }
+  .dv-matris thead th { position:sticky; top:0; background:var(--dugme-zemin); color:var(--yazi); z-index:2; }
+  .dv-matris .s1, .dv-matris .s2 { position:sticky; background:var(--dugme-zemin); color:var(--yazi); z-index:1; }
+  .dv-matris .s1 { left:0; width:40px; min-width:40px; box-sizing:border-box; font-size:15px; }
+  .dv-matris thead .s1 { font-size:10px; }
+  .dv-matris .s2 { left:40px; min-width:82px; text-align:left; font-weight:400; font-size:11px; }
+  .dv-matris thead .s1, .dv-matris thead .s2 { z-index:3; }
+  .dv-matris tbody tr:last-child td, .dv-matris tbody tr:last-child .s2, .dv-matris tbody tr:first-child .s1 { border-bottom:3px solid #000; }
+  .dv-matris td.ok { background:var(--ok-z); color:var(--ok-y); }
+  .dv-matris td.er { background:var(--er-z); color:var(--er-y); }
+  .dv-matris td.asim { font-weight:800; }
+  .dv-matris thead th.secili, .dv-matris tbody.secili .s1 { background:var(--vurgu); color:var(--vurgu-yazi); }
+  .dv-matris td.secili { box-shadow:inset 2px 0 var(--vurgu), inset -2px 0 var(--vurgu); }
+  .kz-kutular { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .kz-kutu { background:var(--kart); border:1px solid var(--kart-cizgi); border-top:4px solid #e74c3c; border-radius:6px; padding:8px 4px; text-align:center; }
+  .kz-kutu small { display:block; color:var(--soluk); font-size:11px; } .kz-kutu b { font-size:15px; }
+  .kz-kutu.seyir { border-top-color:#f39c12; } .kz-kutu.ivme { border-top-color:#3498db; }
+  .kz-kutu.toplam { border-top-color:#2ecc71; grid-column:1 / -1; } .kz-kutu.toplam b { font-size:24px; }
+  #kz-uyari { color:var(--sari); }
+  #kz-grafik svg { width:100%; height:auto; display:block; }
+  #kz-grafik text { fill:var(--soluk); font-size:10px; }
+  #kz-grafik .bolge { fill:#e74c3c; fill-opacity:.22; }
+  #kz-grafik .izgara { stroke:var(--cizgi); stroke-width:.6; }
+  #kz-grafik .ideal { stroke:var(--soluk); stroke-width:1.5; stroke-dasharray:5 4; }
+  #kz-grafik .gercek { fill:none; stroke:var(--yazi); stroke-width:3; stroke-linejoin:round; }
+  .segment { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px 12px 0; }
+  .segment .dugme { height:40px; }
+  #yakinlik button svg { width:22px; height:22px; }
+  #d-konumagit { color:var(--vurgu); }
+  #d-konumagit.takipte { background:var(--vurgu); color:var(--vurgu-yazi); border-color:var(--vurgu); }
+  #son-liste { display:grid; gap:6px; margin-top:6px; }
+  .son-baslik { font-size:13px; opacity:.8; }
+  #guz-liste { display:grid; gap:6px; margin-top:6px; }
+  .guz-satir { display:grid; grid-template-columns:44px 1fr 44px; gap:6px; }
+  .guz-satir .son-ac, .guz-satir .son-sil, .guz-satir .guz-goz { border-radius:10px; border:1px solid var(--cizgi); background:var(--panel); color:var(--yazi); }
+  .guz-satir .son-ac { text-align:left; padding:8px 12px; min-height:52px; display:grid; gap:2px; font:inherit; }
+  .guz-satir .son-ac b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  .guz-satir .son-ac small { opacity:.7; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .guz-satir .guz-goz { font-size:20px; }
+  .guz-satir .guz-goz.kapali { opacity:.55; }
+  .guz-satir .son-sil { font-size:16px; }
+  .son-satir { display:grid; grid-template-columns:1fr 44px; gap:6px; }
+  .son-satir .son-ac { text-align:left; padding:8px 12px; min-height:52px; border-radius:10px; border:1px solid var(--cizgi); background:var(--panel); color:var(--yazi); display:grid; gap:2px; font:inherit; }
+  .son-satir .son-ac b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  .son-satir .son-ac small { opacity:.7; font-size:12px; }
+  .son-satir .son-sil { border-radius:10px; border:1px solid var(--cizgi); background:var(--panel); color:var(--yazi); font-size:16px; }
+  #crs-oneri { position:absolute; left:8px; right:8px; top:8px; z-index:5; padding:10px; border-radius:10px; background:var(--yuzer); border:1px solid var(--vurgu); display:grid; gap:8px; font-size:13px; }
+  .secim-kutu, #hat-secim, #env-secim { position:absolute; left:8px; right:64px; bottom:66px; padding:8px; background:var(--yuzer); border:1px solid var(--vurgu); border-radius:8px; display:grid; gap:6px; }
+  #hat-ozet { position:absolute; top:0; left:0; right:0; max-width:none; padding:5px 8px 6px; border-radius:0 0 12px 12px; border-width:0 0 2px 0; background:var(--yuzer); border:1px solid #ff9f1a; display:grid; gap:2px; box-shadow:0 2px 10px #0006; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  #hat-ozet .hat-ust { display:flex; gap:6px; align-items:center; }
+  #hat-ok { font-size:20px; line-height:1; width:22px; text-align:center; color:#ff9f1a; flex:none; }
+  .hat-metin { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; column-gap:10px; }
+  .hat-dugmeler { display:flex; gap:4px; flex:none; }
+  #hat-ozet .hat-dugmeler .dugme { height:30px; min-height:0; width:auto; padding:0 9px; font-size:12px; border-radius:8px; }
+  #hat-km { font-size:18px; font-weight:700; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hat-sapma { font-size:12.5px; font-weight:600; line-height:1.2; }
+  #hat-z { font-size:11px; color:var(--soluk); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hat-gecis { font-size:12px; font-weight:700; line-height:1.3; color:#d99a00; white-space:pre-line; columns:2; column-gap:14px; }
+  #hat-gecis[data-tek] { columns:1; }
+    :root[data-tema="acik"] #hat-gecis { color:#9a6a00; }
+  #hat-gecis-kutu summary { padding:8px 0; font-weight:600; }
+  #hat-gecis-liste { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  #hat-gecis-liste .dugme { height:40px; font-size:13px; }
+  #hat-kazi { font-size:13px; font-weight:700; }
+  #hat-ozet[data-durum="tamam"] { border-color:var(--tamam); } #hat-ozet[data-durum="tamam"] #hat-kazi { color:var(--tamam); }
+  #hat-ozet[data-durum="kaz"] #hat-kazi { color:#d18616; } #hat-ozet[data-durum="fazla"] #hat-kazi { color:#e5534b; }
+  #iz-rozet { position:absolute; left:10px; top:10px; padding:6px 10px; border-radius:8px; background:var(--yuzer); border:1px solid #ff7a00; color:var(--yazi); font-size:13px; font-weight:600; }
+  .env-liste { display:grid; gap:6px; }
+  .env-satir { display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:10px; border-radius:8px; border:1px solid var(--cizgi); background:var(--dugme-zemin); color:var(--yazi); font:inherit; }
+  .env-satir small { color:var(--soluk); }
+  .env-kim { display:grid; gap:2px; padding-bottom:4px; border-bottom:1px solid var(--cizgi); } .env-kim small { color:var(--soluk); font-size:12px; }
+  .env-bolum { font-size:14px; margin-top:4px; } .env-bolum small { color:var(--soluk); font-weight:400; }
+  .env-fotolar { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .env-fotolar figure { margin:0; position:relative; aspect-ratio:1; border-radius:6px; overflow:hidden; border:1px solid var(--cizgi); }
+  .env-fotolar img { width:100%; height:100%; object-fit:cover; display:block; }
+  .env-sil { width:28px; height:28px; border-radius:14px; border:0; background:#000a; color:#fff; font-size:13px; }
+  .env-fotolar .env-sil { position:absolute; top:3px; right:3px; }
+  .env-bakim { margin:0; padding-left:18px; display:grid; gap:4px; font-size:13px; }
+  .env-bakim .env-sil { width:24px; height:24px; background:var(--dugme-zemin); color:var(--yazi); margin-left:6px; }
+  @media(min-width:760px){ .sayfa{ bottom:calc(56px + 26px + var(--kh) + 12px + var(--alt)); max-height:calc(100% - 56px - 26px - var(--kh) - 40px); } #alt-menu{ grid-template-columns:repeat(4,minmax(0,120px)); justify-content:center; } }
+  .olcum-footer #kayit-sonuc { font-size:12px; margin-bottom:6px; }
+
+  /* ---- ölçme / çizim araçları ---- */
+  #dm-arac { position:absolute; left:0; right:0; top:0; display:flex; gap:6px; padding:6px 8px; overflow-x:auto; background:var(--yuzer); z-index:6; }
+  #dm-arac .dugme { height:38px; white-space:nowrap; }
+  #dm-yakala { position:absolute; left:6px; top:56px; display:flex; flex-direction:column; gap:5px; z-index:6; }
+  .dm-snap { width:46px; height:42px; padding:2px 0; border-radius:8px; border:1px solid var(--cizgi); background:var(--yuzer); color:var(--soluk); display:flex; flex-direction:column; align-items:center; justify-content:center; font:600 8.5px/1.1 inherit; }
+  .dm-snap svg { width:20px; height:20px; }
+  .dm-snap.etkin { color:#0b2420; background:var(--vurgu); border-color:var(--vurgu); }
+  #dm-buyutme { font-size:13px; height:34px; color:var(--yazi); }
+  #dm-buyutec { position:absolute; border-radius:50%; border:3px solid var(--vurgu); box-shadow:0 4px 18px rgba(0,0,0,.6); pointer-events:none; z-index:8; }
+  #dm-alt { position:absolute; left:58px; right:62px; bottom:6px; padding:7px 8px; border-radius:10px; background:var(--yuzer); border:1px solid var(--cizgi); display:grid; gap:6px; z-index:6; }
+  #dm-sonuc { white-space:pre-line; font-size:12.5px; line-height:1.4; max-height:9.8em; overflow:auto; user-select:text; }
+  #dm-yaricap { display:flex; gap:6px; } #dm-yaricap input { min-height:38px; padding:6px 8px; }
+  .dm-dugmeler { display:flex; flex-wrap:wrap; gap:5px; } .dm-dugmeler .dugme { height:36px; min-width:38px; flex:1 1 auto; padding:0 6px; }
+  .dm-acik #hat-ozet, .dm-acik #olcek, .dm-acik #altlik-kaynak, .dm-acik #apl-ozet, .dm-acik #crs-oneri { display:none !important; }
+  #konum-ust { height:var(--kh); box-sizing:border-box; padding:4px 10px; line-height:1.35; border-top:1px solid var(--cizgi); border-bottom:0; white-space:pre-line; font-variant-numeric:tabular-nums; overflow:hidden; }
+  @media(max-width:420px){ #ust .dugme { min-width:39px; padding:0 7px; } #ust .ad { font-size:13.5px; } }
+  #konum-ust.takipte { background:var(--vurgu); color:var(--vurgu-yazi) !important; font-weight:600; }
+  #altlik-kaynak { bottom:38px; }
+</style>
+</head>
+<body>
+<div id="uygulama">
+  <div id="baslat-hata" hidden role="alert"></div>
+  <div id="ust">
+    <div class="ad" id="baslik">DYCAD<small id="altbaslik">dosya açılmadı</small></div>
+    <button class="dugme" id="d-ac" title="Proje aç" aria-label="Proje aç"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+    <button class="dugme" id="d-kat" title="Katmanlar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+    </button>
+    <button class="dugme" id="d-gps" title="Konumum">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
+    </button>
+  </div>
+
+  <div id="tuval-kap">
+    <canvas id="tuval"></canvas>
+    <div id="bos">
+      <b>Çizim ya da güzergah açın</b>
+      <div>LandXML · NCZ · DXF · DWG · NCN · KML dosyanızı telefondan seçin.<br>Parmakla kaydırın, iki parmakla yakınlaştırın.</div>
+      <button class="dugme etkin" id="d-ac2" style="height:44px;padding:0 18px">Proje aç</button>
+    </div>
+    <div id="olcek">1:—</div>
+    <!-- Ölçme / çizim araçları (js/dm_araclar.js) -->
+    <div id="dm-arac" hidden role="toolbar" aria-label="Araçlar"></div>
+    <div id="dm-yakala" hidden role="group" aria-label="Yakalama"><button id="dm-buyutme" class="dm-snap" title="Büyüteç büyütmesi" aria-label="Büyüteç büyütmesi">4×</button></div>
+    <canvas id="dm-buyutec" hidden aria-hidden="true"></canvas>
+    <div id="dm-alt" hidden>
+      <div id="dm-sonuc" role="status"></div>
+      <div id="dm-yaricap" hidden><input id="dm-r" inputmode="decimal" placeholder="Yarıçap (m)" aria-label="Yarıçap"><button class="dugme etkin" id="dm-yaricap-ekle">Çiz</button></div>
+      <div class="dm-dugmeler"><button class="dugme" id="dm-geri">Geri al</button><button class="dugme" id="dm-gps-nokta" hidden>◎ Konumum</button><button class="dugme etkin" id="dm-bitir" hidden>Bitir</button><button class="dugme etkin" id="dm-kapat-alan" hidden>Kapat (alan)</button><button class="dugme" id="dm-cik">✕</button></div>
+    </div>
+    <div id="gps-rozet" hidden></div>
+    <div id="apl-ozet" hidden><div id="apl-yon"><span id="apl-ok" aria-hidden="true">↑</span><div><div id="apl-mesafe">—</div><div id="apl-durum" role="status"></div><div id="apl-yon-turu"></div></div></div><div id="apl-detay"></div><button class="dugme" id="apl-birlikte">Konum + hedef</button></div>
+    <div id="cbs-secim" hidden><div id="cbs-secim-mesaj" role="status"></div><button class="dugme" id="cbs-secim-iptal">Parsel getirmeyi bitir</button></div>
+    <div id="altlik-kaynak" hidden>Google</div>
+    <div id="apl-secim" hidden><div id="apl-secim-mesaj" role="status"></div><button class="dugme" id="apl-secim-iptal">Seçimden vazgeç</button></div>
+    <div id="olcu-arac" hidden><button class="dugme" id="olcu-geri">Geri al</button><button class="dugme" id="olcu-temizle">Temizle</button><button class="dugme" id="olcu-alan">Alan ölç</button></div>
+    <!-- Koordinat sistemi önerisi (çizimden / koordinatlardan) -->
+    <div id="crs-oneri" hidden role="alert"><div id="crs-oneri-metin"></div><div class="iki"><button class="dugme etkin" id="crs-oneri-uygula">Uygula</button><button class="dugme" id="crs-oneri-sec">Başka seç</button></div></div>
+    <!-- Hat aplikasyonu göstergesi -->
+    <div id="hat-ozet" hidden><div class="hat-ust"><span id="hat-ok" aria-hidden="true">•</span><div class="hat-metin"><div id="hat-km">Km —</div><div id="hat-sapma"></div></div><div class="hat-dugmeler"><button class="dugme" id="hat-nokta" title="Bu konumdaki noktayı km ile kaydet">Nokta</button><button class="dugme" id="hat-kapat-hizli" aria-label="Km kutusunu kapat">✕</button></div></div><div id="hat-gecis" hidden></div><div id="hat-z"></div><div id="hat-kazi" role="status"></div></div>
+    <div id="hat-secim" class="secim-kutu" hidden><div id="hat-secim-mesaj" role="status"></div><button class="dugme" id="hat-secim-iptal">Seçimden vazgeç</button></div>
+    <div id="env-secim" class="secim-kutu" hidden><div role="status">Envanter kartı için haritada bir objeye dokunun.</div><button class="dugme" id="env-secim-iptal">Vazgeç</button></div>
+    <div id="iz-rozet" hidden role="button" tabindex="0"></div>
+    <div id="yakinlik">
+      <button id="d-arti" aria-label="Yakınlaştır">+</button>
+      <button id="d-eksi" aria-label="Uzaklaştır">−</button>
+      <button id="d-sigdir" title="Tümünü göster" aria-label="Tümünü göster" style="font-size:15px">⤢</button>
+      <button id="d-konumagit" title="Konumumu takip et" aria-label="Konumumu takip et" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Alt menü: telefonda tek satır, sabit (1.3.0) -->
+  <nav id="alt-menu" aria-label="Saha araçları">
+    <button id="d-nokta" class="sekme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span>Nokta</span></button>
+    <button id="d-olc" class="sekme" title="Ölçme araçları" aria-label="Ölçme araçları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15L15 3l6 6L9 21z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/></svg><span>Cetvel</span></button>
+    <button id="d-ciz" class="sekme" title="Çizim araçları" aria-label="Çizim araçları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg><span>Çizim</span></button>
+    <button id="d-menu" class="sekme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menü</span></button>
+  </nav>
+  <div id="konum-ust" role="button" tabindex="0" aria-label="Konumu haritada takip et">Konum kapalı</div>
+  <div id="alt"><div id="durum" role="status" aria-live="polite">Başlatılıyor…</div><small id="surum">Web</small></div>
+</div>
+
+<section class="sayfa" id="s-menu" aria-label="Menü">
+  <header><b>Menü</b><button class="kapat" data-kapat="s-menu" aria-label="Kapat">✕</button></header>
+  <div class="govde menu-liste">
+    <button class="menu-oge" id="d-iz"><b>İz kaydı</b><small>Yürüyerek / araçla iz al · kayıt sırasında kırmızı</small></button>
+    <button class="menu-oge" id="d-aplikasyon"><b>Aplikasyon · Km ve ofset</b><small>Güzergah izleme · parabol noktaları · nokta aplikasyonu</small></button>
+    <button class="menu-oge" id="d-envanter"><b>Envanter</b><small>Hemzemin · köprü · tünel kartları</small></button>
+    <button class="menu-oge" id="d-proje"><b>Proje</b><small>Dosya aç · telefonda sakla · HCAD / DXF indir</small></button>
+    <button class="menu-oge" id="d-katmanlar"><b>Katmanlar</b><small>Aç / kapat · ara</small></button>
+    <button class="menu-oge" id="d-konum-ayar"><b>Konum ve koordinat sistemi</b><small>Telefon GPS · projeksiyon (TM 3° dilim 33)</small></button>
+    <button class="menu-oge" id="d-noktalar"><b>Alınan noktalar</b><small>Saha noktaları listesi · CSV</small></button>
+    <button class="menu-oge" id="d-dever"><b>Manuel dever</b><small>TCDD 8V²/R ve 11,8 çözücüsü · hız matrisi</small></button>
+    <button class="menu-oge" id="d-kayip"><b>Kayıp zaman</b><small>Tekayyüdat · frenleme, seyir, ivmelenme · hız profili</small></button>
+    <button class="menu-oge" id="d-altlik"><b>Altlık harita</b><small>Google karma · uydu · yol</small></button>
+    <button class="menu-oge" id="d-cbs" hidden><b>CBS bağlantısı</b><small>T.C. kimlik no ile giriş · parsel indir</small></button>
+    <button class="menu-oge" id="d-tema-menu"><b>Tema: koyu / açık</b><small>Güneş altında açık tema okunur</small></button>
+  </div>
+</section>
+
+<section class="sayfa tam" id="s-dever" aria-label="Manuel dever">
+  <header><b>Manuel dever</b><button class="kapat" data-kapat="s-dever" aria-label="Kapat">✕</button></header>
+  <div class="govde form">
+    <p class="mini-not">Bulmak istediğiniz değerin (V, d veya R) işaretini kaldırın.</p>
+    <div class="iki">
+      <div class="dv-alan"><label class="check"><input type="checkbox" id="dv-kr" checked>Yarıçap R (m)</label><input id="dv-r" inputmode="decimal" value="400" aria-label="Yarıçap, metre"></div>
+      <div class="dv-alan"><label class="check"><input type="checkbox" id="dv-kl" checked>Kısa parabol L (m)</label><input id="dv-l" inputmode="decimal" value="90" aria-label="Kısa parabol boyu, metre"></div>
+    </div>
+    <div class="iki">
+      <div class="dv-alan"><label class="check"><input type="checkbox" id="dv-kv" checked>Hız V (km/s)</label><input id="dv-v" inputmode="decimal" value="60" aria-label="Hız, km/saat"></div>
+      <div class="dv-alan"><label class="check"><input type="checkbox" id="dv-kd" checked>Dever d (mm)</label><input id="dv-d" inputmode="decimal" value="110" aria-label="Dever, milimetre"></div>
+    </div>
+    <button class="dugme etkin" id="dv-coz">⚡ Çöz ve oluştur</button>
+    <div class="iki dv-sonuclar">
+      <div class="olcum-kart"><b>TCDD klasik (8V²/R)</b><div id="dv-tcdd" class="dv-sonuc" role="status"></div></div>
+      <div class="olcum-kart"><b>11,8 formülü (11,8·V²/R)</b><div id="dv-118" class="dv-sonuc" role="status"></div></div>
+    </div>
+    <details><summary>Kabul edilebilir ivme ve değişim oranı limitleri</summary><table class="dv-limit" id="dv-limit"></table></details>
+    <p class="mini-not" id="dv-tablo-bilgi"></p>
+    <div id="dv-tablo" role="region" aria-label="Dever ve hız matrisi" tabindex="0"></div>
+  </div>
+</section>
+
+<section class="sayfa tam" id="s-kayip" aria-label="Tekayyüdat kayıp zaman">
+  <header><b>Tekayyüdat kayıp zaman</b><button class="kapat" data-kapat="s-kayip" aria-label="Kapat">✕</button></header>
+  <div class="govde form">
+    <div class="iki"><label>Livre hızı (km/s)<input id="kz-vl" inputmode="numeric" value="120"></label><label>Tekayyüdat hızı (km/s)<input id="kz-vt" inputmode="numeric" value="30"></label></div>
+    <div class="iki"><label>Tekayyüdat mesafesi (m)<input id="kz-l" inputmode="numeric" value="500"></label><label>Tren tipi<select id="kz-tip"><option value="yolcu">Yolcu (yüksek ivme)</option><option value="yuk">Yük (düşük ivme)</option></select></label></div>
+    <label class="check"><input type="checkbox" id="kz-durus">Bölgede duruş var (sıfırdan kalkış, +1 dk)</label>
+    <button class="dugme etkin" id="kz-coz">⚡ Kayıp zamanı hesapla</button>
+    <div id="kz-uyari" class="olcum-kart" role="alert" hidden></div>
+    <div class="kz-kutular">
+      <div class="kz-kutu fren"><small>Frenleme kaybı</small><b id="kz-fren">—</b></div>
+      <div class="kz-kutu seyir"><small>Seyir kaybı</small><b id="kz-seyir">—</b></div>
+      <div class="kz-kutu ivme"><small>İvmelenme kaybı</small><b id="kz-ivme">—</b></div>
+      <div class="kz-kutu toplam" role="status"><small>Toplam kayıp</small><b id="kz-toplam">—</b></div>
+    </div>
+    <div id="kz-grafik"></div>
+    <p class="mini-not">Kesikli çizgi: ideal livre hızı · kalın çizgi: gerçekleşen hız · kırmızı alan: tekayyüdat bölgesi. İvme / frenleme: yolcu 0,40 / 0,60 m/s², yük 0,15 / 0,30 m/s².</p>
+  </div>
+</section>
+
+<section class="sayfa" id="s-iz" aria-label="Yürüyerek iz kaydı">
+  <header><b>İz kaydı</b><button class="kapat" data-kapat="s-iz" aria-label="Kapat">✕</button></header>
+  <div class="govde form">
+    <div id="iz-durum" class="olcum-kart" role="status">Kayıt kapalı</div>
+    <button class="dugme" id="iz-taslak" hidden></button>
+    <div class="iki"><label>İz adı<input id="iz-ad" maxlength="100" placeholder="Örn. Yol kenarı"></label><label>Kod<input id="iz-kod" maxlength="40" placeholder="Örn. YOL"></label></div>
+    <div class="iki"><label>Nokta aralığı<select id="iz-aralik"><option value="0.5">0,5 m</option><option value="1" selected>1 m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
+      <label>Doğruluk sınırı<select id="iz-dogruluk"><option value="0.05">5 cm</option><option value="0.10">10 cm</option><option value="0.5" selected>50 cm</option><option value="1">1 m</option><option value="0">Sınır yok</option></select></label></div>
+    <label class="check"><input type="checkbox" id="iz-kapali">Kapalı alan olarak bitir (bina, parsel, bahçe sınırı)</label>
+    <div class="iki"><button class="dugme" id="iz-kose">Köşe ekle (şimdi)</button><button class="dugme" id="iz-geri">Son noktayı geri al</button></div>
+    <p class="mini-not">Z, Saha noktası panelindeki Z kaynağıyla yazılır. Uzun izlerde Konum ▸ "Sahada ekranı açık tut"u açın; ekran kapanınca kayıt duraklayabilir.</p>
+    <button class="dugme" id="iz-vazgec" hidden>İzi sil (kaydetme)</button>
+  </div>
+  <footer class="olcum-footer"><div class="iki"><button class="dugme etkin" id="iz-baslat">● Kaydı başlat</button><button class="dugme" id="iz-duraklat" hidden>⏸ Duraklat</button><button class="dugme" id="iz-surdur" hidden>▶ Sürdür</button><button class="dugme etkin" id="iz-bitir" disabled>Bitir ve kaydet</button></div></footer>
+</section>
+
+<section class="sayfa" id="s-envanter" aria-label="Saha envanteri">
+  <header><b>Envanter</b><span class="say" id="env-sayi"></span><button class="kapat" data-kapat="s-envanter" aria-label="Kapat">✕</button></header>
+  <div class="govde form">
+    <div id="env-bos">
+      <button class="dugme etkin" id="env-sec">Haritadan obje seç</button>
+      <p class="mini-not">Vana, baca, hat, parsel… bir objeye dokunun; durum, malzeme, bakım ve fotoğraf girin. Masaüstünde Bilgi Kartı'nda görünür; CBS kayıtları "Envanteri Gönder" ile CBS'e gider.</p>
+      <div id="env-liste" class="env-liste"></div>
+    </div>
+    <div id="env-form" hidden class="form">
+      <div class="env-kim"><b id="env-baslik"></b><small id="env-alt"></small></div>
+      <label>Envanter adı<input id="env-name" maxlength="120"></label>
+      <div class="iki"><label>İşletme durumu<input id="env-status" list="env-durumlar" maxlength="60" placeholder="Seçin ya da yazın"></label><label>Yapım yılı<input id="env-year" inputmode="numeric" maxlength="4"></label></div>
+      <datalist id="env-durumlar"><option value="Çalışıyor"><option value="Arızalı"><option value="Bakım gerekli"><option value="Kullanım dışı"><option value="Bulunamadı"><option value="Yeni yapıldı"></datalist>
+      <div class="iki"><label>Malzeme<input id="env-material" maxlength="60"></label><label>Sorumlu / kurum<input id="env-owner" maxlength="80"></label></div>
+      <label>Açıklama<textarea id="env-notes" rows="2" maxlength="2000"></textarea></label>
+      <b class="env-bolum">Fotoğraflar <small id="env-foto-not"></small></b>
+      <div class="iki"><button class="dugme etkin" id="env-kamera">📷 Fotoğraf çek</button><button class="dugme" id="env-galeri">Galeriden ekle</button></div>
+      <input type="file" id="env-kamera-dosya" accept="image/*" capture="environment" hidden>
+      <input type="file" id="env-galeri-dosya" accept="image/*" multiple hidden>
+      <div id="env-fotolar" class="env-fotolar"></div>
+      <b class="env-bolum">Bakım geçmişi</b>
+      <div class="iki"><input id="env-bakim-tarih" type="date" aria-label="Bakım tarihi"><input id="env-bakim-not" placeholder="İşlem / arıza / bakım notu" aria-label="Bakım notu"></div>
+      <button class="dugme" id="env-bakim-ekle">Bakım kaydı ekle</button>
+      <ul id="env-bakim-liste" class="env-bakim"></ul>
+    </div>
+  </div>
+  <footer class="olcum-footer" id="env-alt-cubuk"><div class="iki"><button class="dugme" id="env-vazgec">Vazgeç</button><button class="dugme etkin" id="env-kaydet">Kartı kaydet</button></div></footer>
+</section>
+
+<div class="sayfa" id="s-kat">
+  <header><b>Katmanlar</b><span class="say" id="kat-ozet"></span><button class="kapat" data-kapat="s-kat">✕</button></header>
+  <input id="kat-ara" type="search" placeholder="Katman ara" aria-label="Katman ara">
+  <div class="govde" id="kat-liste"></div>
+</div>
+
+<div class="sayfa" id="s-bilgi">
+  <header><b>Obje Bilgisi</b><button class="kapat" data-kapat="s-bilgi">✕</button></header>
+  <div class="govde" id="bilgi-govde"></div>
+  <footer class="olcum-footer"><div class="iki"><button class="dugme" id="bilgi-apl">Aplikasyon</button><button class="dugme etkin" id="bilgi-env">Envanter kartı</button></div></footer>
+</div>
+
+<section class="sayfa" id="s-proje" aria-label="Proje işlemleri">
+  <header><b>Proje</b><button class="kapat" data-kapat="s-proje" aria-label="Kapat">✕</button></header>
+  <div class="govde form">
+    <div id="son-bolum" hidden><b class="son-baslik">Son projeler</b><div id="son-liste"></div></div>
+    <div id="nok-bolum" hidden><b class="son-baslik">Son nokta dosyaları <small>(👁 ile aç / kapat)</small></b><div id="nok-liste"></div></div>
+    <div id="guz-bolum" hidden><b class="son-baslik">Son güzergahlar <small>(👁 ile aç / kapat)</small></b><div id="guz-liste"></div></div>
+    <p>NCZ, DWG, DXF, NCN, KML veya HCAD projesi açın. Açtığınız projeler yukarıdaki listeye eklenir, bir daha aramanız gerekmez.</p>
+    <button class="dugme" id="proje-ac">Proje aç…</button>
+    <button class="dugme" id="guzergah-ekle">Güzergah ekle (LandXML / KTB)</button>
+    <button class="dugme" id="nokta-ekle">Nokta dosyası ekle (NCN / CSV / TXT)</button>
+    <p>Güzergah ve nokta dosyası açık projenin üstüne eklenir; proje değiştirseniz de kalır. Birden fazla dosya seçebilirsiniz.</p>
+    <div class="iki"><button class="dugme" id="proje-sakla">Telefonda sakla</button><button class="dugme" id="proje-devam">Son kaydı aç</button></div>
+    <div class="iki"><button class="dugme" id="proje-indir">Proje indir (.hcad)</button><button class="dugme" id="proje-dxf">DXF indir</button></div>
+    <p>Telefonda saklanan son kayıt internet olmadan açılır. Başka cihaza taşımak için proje dosyasını indirin.</p>
+    <button class="dugme" id="uygulama-kur">Ana ekrana ekle</button><p id="kurulum-bilgi"></p>
+  </div>
+</section>
+<section class="sayfa" id="s-gps" aria-label="Konum ayarları">
+  <header><b>Konum</b><button class="kapat" data-kapat="s-gps" aria-label="Kapat">✕</button></header>
+  <div class="govde form">
+    <label>Çizimin koordinat sistemi<select id="gps-crs"><option value="">Seçin — yerel çizim / bilinmiyor</option></select></label>
+    <label>Konum kaynağı<select id="gps-kaynak"><option value="auto">Otomatik (önerilen) — uydu, yoksa ağ konumu</option><option value="gps">Yalnız uydu (GPS)</option></select></label>
+    <p id="gps-kaynak-not">Konum yalnız bu telefondan alınır. Sahte (mock) konum kabul edilmez. Uydu alınamazken gösterilen ağ konumu yaklaşıktır; bu konumla nokta ve iz kaydedilmez. Tarayıcıda konumun kaynağı ayırt edilemez.</p>
+    <label class="check"><input type="checkbox" id="gps-ortala" checked>Dururken ölçüleri ortala (30 sn)</label>
+    <p class="mini-not">En iyi sonuç için: açık gökyüzü altında durun, telefonu sabit tutup 20–30 saniye bekleyin; Android ayarlarında “Konum doğruluğunu artır” açık, pil tasarrufu kapalı olsun. Telefon GPS’i metre mertebesindedir; komşu hatları ayırmaya ya da aplikasyona yetmeyebilir.</p>
+    <p>Bu seçim çizimi dönüştürmez; telefon konumunun çizimde nereye yerleşeceğini belirler.</p>
+    <details id="gps-tani"><summary>Konum kaynak tanısı</summary><pre id="gps-tani-bilgi" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;user-select:text">Konumu açın.</pre></details>
+    <div id="gps-bilgi" role="status">Konum kapalı</div>
+    <div class="iki"><button class="dugme etkin" id="gps-baslat">Konumu aç</button><button class="dugme" id="gps-durdur">Durdur</button></div>
+    <button class="dugme" id="gps-takip" aria-pressed="false">Beni takip et: kapalı</button>
+    <label class="check"><input type="checkbox" id="gps-ekran" checked>Sahada ekranı açık tut</label>
+    <p>Android’de konum açıkken bildirim görünür. Uygulamadan veya bildirimden Durdur ile kapatın.</p>
+  </div>
+</section>
+<section class="sayfa" id="s-nokta" aria-label="Saha noktası">
+  <header><b>Saha noktası</b><button class="kapat" data-kapat="s-nokta" aria-label="Kapat">✕</button></header>
+  <div class="govde form">
+    <div id="nokta-canli" class="olcum-kart" role="status">Konum bekleniyor…</div>
+    <label>Nokta adı<input id="nokta-ad" maxlength="100" placeholder="Örn. Baca 12"></label>
+    <div class="iki"><label>Nokta kodu<input id="nokta-kod" maxlength="40" placeholder="Örn. 101"></label><label>Yatay doğruluk sınırı<select id="nokta-limit"><option value="0">Sınır yok</option><option value="0.05">5 cm</option><option value="0.10">10 cm</option><option value="0.50">50 cm</option><option value="1">1 m</option></select></label></div>
+    <label>Z kaynağı<select id="nokta-z-mod"><option value="device">Cihazın paylaştığı yükseklik (ham)</option><option value="msl">Cihazın MSL / deniz seviyesi yüksekliği</option><option value="offset">Ham yükseklik + proje düzeltmesi</option><option value="manual">Z kotunu elle gir</option></select></label>
+    <div class="iki"><label id="nokta-z-elle-alan" hidden>Z kotu (m)<input id="nokta-z-elle" inputmode="decimal" placeholder="0.000"></label><label id="nokta-z-fark-alan" hidden>Z düzeltmesi (m)<input id="nokta-z-fark" inputmode="decimal" value="0.000"></label></div>
+    <p>Ham yükseklik, proje kotuyla aynı düşey datumda olmayabilir. Alıcı anten/jeoit düzeltmesini zaten yapıyorsa yeniden uygulamayın.</p>
+    <label>Saha notu<textarea id="nokta-not" rows="3" maxlength="2000" placeholder="Yerinde tespit / açıklama"></textarea></label>
+    <button class="dugme" id="nokta-dokun">Çizime dokunarak yerleştir</button>
+    <button class="dugme" id="nokta-geri">Son saha noktasını geri al</button>
+    <button class="dugme" id="nokta-liste">Alınan noktalar / dışa aktar</button>
+    <p>Noktalar SAHA_NOTLARI katmanına eklenir. Proje menüsünden saklayabilir veya masaüstüne aktarabilirsiniz.</p>
+  </div>
+  <footer class="olcum-footer"><div id="kayit-sonuc" role="status"></div><button class="dugme etkin" id="nokta-gps">Noktayı al • X / Y / Z</button></footer>
+</section>
+<section class="sayfa" id="s-noktalar" aria-label="Alınan saha noktaları"><header><b>Alınan noktalar</b><button class="kapat" data-kapat="s-noktalar" aria-label="Kapat">✕</button></header><div class="govde form"><div id="nokta-kayit-sayi"></div><div style="overflow:auto"><table><thead><tr><th>Nokta</th><th>Y / Doğu</th><th>X / Kuzey</th><th>Z</th><th>± Yatay</th></tr></thead><tbody id="nokta-kayit-liste"></tbody></table></div><button class="dugme" id="nokta-csv">Ölçü listesini indir (.csv)</button><p>CSV; kot referansı, doğruluk, kaynak ve kayıt saatini içerir. Tüm projeyi HCAD olarak da saklayabilirsiniz.</p></div></section>
+<input type="file" id="nokta-dosya" accept=".ncn,.NCN,.txt,.TXT,.csv,.CSV,.asc,.ASC" multiple style="display:none">
+<input type="file" id="guzergah-dosya" accept=".xml,.XML,.landxml,.ktb,.KTB" multiple style="display:none">
+<input type="file" id="dosya" accept=".xml,.XML,.landxml,.ktb,.KTB,.ncn,.NCN,.ncz,.NCZ,.dwg,.DWG,.dxf,.DXF,.kml,.KML,.hcad,.json" style="display:none">
+
+<section class="sayfa" id="s-cbs" aria-label="CBS bağlantısı">
+ <header><b>CBS bağlantısı · Parsel indir</b><button class="kapat" data-kapat="s-cbs" aria-label="Kapat">✕</button></header>
+ <div class="govde form">
+  <p>YERDİS CBS · cbs.yerdis.com.tr</p>
+  <div id="cbs-giris-alan" class="form">
+   <label>T.C. Kimlik No<input id="cbs-tc" inputmode="numeric" autocomplete="username" maxlength="11" pattern="[0-9]*" placeholder="11 haneli T.C. kimlik numaranız"></label>
+   <label>Şifre<input id="cbs-sifre" type="password" autocomplete="current-password"></label>
+   <button class="dugme etkin" id="cbs-giris">Giriş yap</button>
+  </div>
+  <div id="cbs-parsel-alan" class="form" hidden>
+   <div id="cbs-kullanici"></div><button class="dugme" id="cbs-cikis">Çıkış yap</button>
+   <button class="dugme etkin" id="cbs-haritadan">Haritadan parsel getir</button>
+   <p>Haritada veya uydu görüntüsünde parselin içine dokunun. Çizimin koordinat sistemi seçilmiş olmalıdır.</p>
+   <label>İlçe<select id="cbs-ilce"></select></label>
+   <label>Mahalle / köy<select id="cbs-mahalle"></select></label>
+   <div class="iki"><label>Ada<input id="cbs-ada" inputmode="numeric"></label><label>Parsel<input id="cbs-parsel" inputmode="numeric"></label></div>
+   <button class="dugme etkin" id="cbs-indir">Parseli çizime indir</button>
+   <p>İndirilen parseli Proje → Telefonda sakla ile çevrimdışı tutabilirsiniz.</p>
+  </div>
+  <div id="cbs-durum" role="status">Giriş bekleniyor</div>
+ </div>
+</section>
+<section class="sayfa" id="s-altlik" aria-label="Altlık harita">
+ <header><b>Altlık harita</b><button class="kapat" data-kapat="s-altlik" aria-label="Kapat">✕</button></header>
+ <div class="govde form">
+  <label>Harita<select id="altlik-sec"><option value="google-hybrid">Google Karma (uydu + yazılar)</option><option value="google-satellite">Google Uydu</option><option value="google-road">Google Yol haritası</option><option value="none">Kapalı</option></select></label>
+  <p>Google haritaları internet gerektirir. Çizimin doğru yerde görünmesi için Konum bölümünde doğru koordinat sistemini seçin.</p>
+  <button class="dugme" id="altlik-konum">Koordinat sistemi / konum</button>
+  <button class="dugme" id="altlik-tekrar">Yeniden dene</button>
+  <div id="altlik-durum" role="status">Altlık kapalı</div>
+ </div>
+</section>
+<section class="sayfa" id="s-aplikasyon" aria-label="Parsel aplikasyonu">
+ <header><b>Güzergah / Aplikasyon</b><button class="kapat" data-kapat="s-aplikasyon" aria-label="Kapat">✕</button></header>
+ <div class="segment" role="group" aria-label="Aplikasyon türü"><button class="dugme etkin" id="apl-mod-nokta" aria-pressed="true">Nokta / köşe</button><button class="dugme" id="apl-mod-hat" aria-pressed="false">Güzergah (km · ofset)</button></div>
+ <div class="govde form" id="apl-hat-alan" hidden>
+  <label class="check"><input type="checkbox" id="hat-oto" checked>En yakın güzergahı otomatik izle</label>
+  <label>Güzergah / hat (en yakından)<select id="hat-sec"></select></label>
+  <div class="mini-not" id="hat-say"></div>
+  <button class="dugme" id="hat-ekrandan">Ekrandan hat seç</button>
+  <div class="iki"><label>Km başlangıcı (m)<input id="hat-km0" inputmode="decimal" value="0"></label><label>Kot toleransı (cm)<input id="hat-tol" inputmode="decimal" value="5"></label></div>
+  <label class="check"><input type="checkbox" id="hat-ters">Km'yi hattın sonundan başlat (ters yön)</label>
+  <div id="hat-kaynak" class="mini-not"></div>
+  <button class="dugme etkin" id="hat-baslat">Km ve ofseti göster</button>
+  <button class="dugme" id="hat-durdur">Km göstergesini kapat</button>
+  <details id="hat-gecis-kutu" hidden><summary>Parabol noktaları (PO / PF)</summary><div id="hat-gecis-liste"></div></details>
+  <button class="dugme" id="hat-kaldir" hidden>Bu güzergahı telefondan kaldır</button>
+  <div id="hat-bilgi" role="status" style="white-space:pre-line">Listeden ya da ekrandan bir hat seçin.</div>
+  <p class="mini-not">Km ve ofset güncel telefon konumundan hesaplanır; sağ / sol, km’nin arttığı yöne bakışa göredir. LandXML güzergahta km, istasyon eşitlikleri ve geçiş eğrileri hesaba katılır. DXF / NCZ çizgisi seçerseniz km başlangıcını kendiniz verin.</p>
+ </div>
+ <div class="govde form" id="apl-nokta-alan">
+  <div class="iki"><label>Tabaka<select id="apl-katman"><option value="">Tümü</option></select></label><label>Ara<input id="apl-ara" type="search" placeholder="Ad / parsel no" aria-label="Hedef ara"></label></div>
+  <label>Nokta / parsel / sınır (en yakından)<select id="apl-parsel"></select></label>
+  <div class="mini-not" id="apl-say"></div>
+  <label>Ekrandan seçim<select id="apl-secim-tur"><option value="vertex">Mevcut nokta / köşe yakala</option><option value="free">Serbest konum seç</option></select></label>
+  <button class="dugme" id="apl-ekrandan">Ekrandan nokta seç</button>
+  <label>Hedef nokta / köşe<select id="apl-kose"></select></label>
+  <div class="iki"><button class="dugme" id="apl-onceki">Önceki köşe</button><button class="dugme" id="apl-sonraki">Sonraki köşe</button></div>
+  <label class="check"><input type="checkbox" id="apl-z-onay">Hedef ve ölçülen Z aynı kot sisteminde — ΔZ göster</label>
+  <div class="iki"><label>Hedef toleransı (m)<input id="apl-tolerans" type="number" min="0.01" max="10" step="0.01" value="0.10"></label><label>Yaklaşma uyarısı (m)<input id="apl-yakin" type="number" min="0.1" max="100" step="0.1" value="5"></label></div>
+  <label class="check"><input type="checkbox" id="apl-ses" checked>Yaklaşınca ve tolerans içinde ses / titreşim</label>
+  <button class="dugme etkin" id="apl-baslat">Noktaya yönlendir</button>
+  <button class="dugme" id="apl-durdur">Aplikasyonu kapat</button>
+  <div id="apl-bilgi" role="status">Parsel ve hedef köşe seçin.</div>
+  <p>Hedef uyarısı için mesafe ve bildirilen yatay doğruluk tolerans içinde, en az 3 güncel ölçü boyunca kalmalıdır. Pusula kullanılabiliyorsa ok tabletin yönüne göre döner; kullanılamıyorsa harita kuzeyine göre gösterilir. CBS sınırı ölçülmüş arazi noktası yerine geçmez.</p>
+ </div>
+</section>
+
+<script src="js/lib/proj4.js"></script>
+<script src="js/lib/tr_epsg.js"></script>
+<!-- core.js ÖNCE: ncz_parser.js UMD'si kendini window.HaritaCAD varsa oraya da
+     bağlıyor; ters sırada yalnız window.NCZParser oluyordu. -->
+<script src="js/core.js"></script>
+<script src="ncz_parser.js"></script>
+<script src="cad_transform.js"></script>
+<script src="cad_boundary.js"></script>
+<script src="js/lib/libredwg/dwg_okuyucu.js"></script>
+<script src="js/semboloji.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/io.js"></script>
+<script src="js/dm_eksen.js"></script>
+<script src="js/dm_yakala.js"></script>
+<script src="js/dm_konum.js"></script>
+<script src="js/dm_hesap.js"></script>
+<script src="js/dm_araclar.js"></script>
+<script src="js/mobil_saha.js"></script>
+<script src="js/mobil_gnss.js"></script>
+<script src="js/mobil_parsel.js"></script>
+<script src="js/mobil_altlik.js"></script>
+<script src="js/mobil_hat.js"></script>
+<script src="js/mobil_iz.js"></script>
+<script src="js/mobil_envanter.js"></script>
+<script src="js/mobil.js"></script>
+</body>
+</html>
